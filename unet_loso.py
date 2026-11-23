@@ -179,7 +179,7 @@ def run_fold(held_out, steps=3000, seed=0, smoke=False, cfg="c1"):
     bank = build_bank(train_df, n_fire=60 if smoke else 1500, seed=seed, max_bg=60 if smoke else None)
     print(f"  bank built in {time.perf_counter() - t0:.0f} s, {len(bank['X'])} crops", flush=True)
     stats = norm_stats(bank)
-    tag = f"unet_b16_s{steps}_heldout{held_out}" + ("" if cfg == "c1" else f"_{cfg}") + ("_smoke" if smoke else "")
+    tag = f"unet_b16_s{steps}_heldout{held_out}" + ("" if cfg == "c1" else f"_{cfg}") + ("" if seed == 0 else f"_seed{seed}") + ("_smoke" if smoke else "")
     model = train(bank, stats, steps, seed, PROJECT_DIR / "results" / f"{tag}.pt", sel)
     del bank
     gc.collect()
@@ -197,8 +197,9 @@ if __name__ == "__main__":
     p.add_argument("--folds", type=int, nargs="+", default=[1, 2])
     p.add_argument("--steps", type=int, default=3000)
     p.add_argument("--config", nargs="+", default=["c1"], choices=list(CONFIGS))
+    p.add_argument("--seed", type=int, default=0)
     p.add_argument("--smoke", action="store_true")
     a = p.parse_args()
     for cfg in a.config:
         for f in a.folds:
-            run_fold(f, steps=20 if a.smoke else a.steps, smoke=a.smoke, cfg=cfg)
+            run_fold(f, steps=20 if a.smoke else a.steps, seed=a.seed, smoke=a.smoke, cfg=cfg)
