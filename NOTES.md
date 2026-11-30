@@ -215,3 +215,178 @@ Caveats:
 - One scene, one seed. Orange in SWIR can also be bare ground; B11/B12 values not checked.
 - Consequence: pixel AP and recall at fixed FPR probably understate the model here,
   because many "false positives" look like real fires.
+
+
+
+
+  # 30/11/2026
+  ## Extra seeds for the U-Net ablation (c1 vs c4), LOSO folds 1-3
+
+Date: 2026-11-23/24 (runs), 2026-11-30 (aggregation). Scene 4 not touched.
+
+
+### Why
+Earlier results used one seed per fold, so run-to-run variation was unknown. Two scene-3 numbers
+(AP 0.311 and 0.274) were later traced to different setups (original notebook model vs LOSO fold 3),
+not to seed noise (see Task 3). With seeds 0-2, the per-fold sample SD of pixel AP is 0.007-0.013
+for both c1 and c4.
+
+### What was changed
+- `unet_loso.py`: added `--seed` (default 0). Seed 0 filenames are unchanged. Seeds 1 and 2 add
+  `_seed1` / `_seed2` to the file tag, so nothing is overwritten. Commit: <hash of --seed patch>.
+- `run_seeds.ps1`: loops over seeds 1, 2 x configs c1, c4 x folds 1-3 (12 runs). It skips a run if its
+  `_results.csv` exists and stops on the first failure (commit 5a31df1).
+- `aggregate_seeds.py`: mean and sd per fold and overall, plus paired c4 - c1 differences
+  (commit dc81e55). Output: `results/seed_runs_long.csv`.
+
+### What the seed controls
+Crop bank (fire crop offsets and the background crop position), normalisation statistics (computed
+from the bank), network initialisation (`torch.manual_seed`), batch selection, rotations and flips.
+The test set has no randomness. cudnn determinism is not enabled, so the same seed can still give
+slightly different results on the GPU.
+
+### Setup
+U-Net base 16, 3000 steps, seeds 0/1/2, held-out scenes 1/2/3. c1 = 13 ch (12 bands + aerosol),
+c4 = channels 3, 7, 10, 11. About 27 min per run on the i5-8250U / GeForce 940MX laptop.
+
+### Results (pixel AP, mean +- sample sd over 3 seeds, ddof = 1)
+| Config | Fold 1 | Fold 2 | Fold 3 | Overall |
+|---|---|---|---|---|
+| c1 | 0.379 +- 0.011 | 0.355 +- 0.007 | 0.287 +- 0.012 | 0.340 +- 0.008 |
+| c4 | 0.325 +- 0.013 | 0.353 +- 0.007 | 0.305 +- 0.010 | 0.328 +- 0.009 |
+
+Overall = mean over folds for each seed, then mean and sd over the 3 seeds.
+
+Paired c4 - c1 (seeds 0/1/2):
+- Fold 1: -0.042 / -0.071 / -0.049, mean -0.054, sd 0.015. Outside seed noise (c1 better).
+- Fold 2: +0.005 / -0.007 / -0.002, mean -0.001. Within seed noise.
+- Fold 3: +0.036 / +0.013 / +0.002, mean +0.017, sd 0.017. Within seed noise (borderline).
+- Overall: 0.000 / -0.021 / -0.016, mean -0.012, sd 0.011. Within seed noise.
+
+Rule (fixed before looking at the data): "outside seed noise" = same sign in all 3 seeds AND
+|mean difference| > sd of the differences.
+
+Patch AP (top-200 pixel mean per patch): c1 0.681 +- 0.013, c4 0.653 +- 0.013. Only fold 1 is outside
+seed noise (-0.042, sd 0.009). Fold 2 is very noisy (sd 0.051).
+
+### Caveats (state these in the thesis)
+- Three seeds is a small sample, so the sd itself is uncertain. The result is descriptive, not a
+  significance test. Folds are not independent.
+- - The scene-3 pair 0.311 vs 0.274 is explained: 0.311 is the original notebook model, 0.274 is LOSO
+  fold 3, seed 0, c1 (see Task 3). It is not evidence of seed noise.
+- Run `heldout2_c4_seed1` was suspended by laptop sleep for about 5 h. Its logged wall-clock times are
+  invalid; its AP (0.355) is in line with the other c4 fold-2 runs. Do not use any timings from that log.
+- Conclusion supported: c1 and c4 are indistinguishable overall; c1 is better on fold 1 only.
+  Do not claim c1 > c4 in general.
+
+### Still open
+- Task 2: tabular model table (AP, lift, recall at 0.125% / 1% FPR, scenes 1-3).
+- Task 3: patch AP scene 3, 0.723 (text) vs 0.715 (table). The 3-seed mean for c1 fold 3 suggests
+  seed 0 is about 0.715; verify against the CSV.
+- Update Sections 4.6 and 5.3 with the table above.
+
+
+## Task 2: tabular models, per-fold LOSO results (scenes 1-3)
+
+Date: 2026-11-30. No rerun was needed. Scene 4 not touched.
+
+### Source
+- `results/loso_scenes123_tabular_v2.csv` (written by `04_tabular_models.ipynb`): 6 models x 3 held-out
+  scenes, with AP, lift, recall at 0.125% FPR, recall at 1% FPR, precision, recall, F1.
+- `results/loso_scenes123_tabular.csv` is an older subset (LR, RF, CatBoost). Its rows are identical to v2.
+- `results/loso_all_models_with_unet.csv` combines v2 with the seed-0 U-Net (c1), rounded to 3 decimals.
+- `results/tabular_models_val*.csv` is a validation split, not LOSO, and is not used here.
+
+### Table (one fit per fold; recall values are fractions)
+| Scene | Model | AP | Lift | R@0.125% FPR | R@1% FPR |
+|---|---|---|---|---|---|
+| 1 | Logistic regression | 0.179 | 5.2 | 0.027 | 0.149 |
+| 1 | Random forest | 0.132 | 3.9 | 0.026 | 0.109 |
+| 1 | CatBoost | 0.119 | 3.5 | 0.030 | 0.102 |
+| 1 | RF shallow | 0.158 | 4.6 | 0.019 | 0.123 |
+| 1 | CatBoost shallow | 0.150 | 4.4 | 0.027 | 0.113 |
+| 1 | LR + aerosol (scene-norm) | 0.233 | 6.8 | 0.066 | 0.220 |
+| 2 | Logistic regression | 0.043 | 3.8 | 0.032 | 0.064 |
+| 2 | Random forest | 0.023 | 2.0 | 0.008 | 0.054 |
+| 2 | CatBoost | 0.019 | 1.6 | 0.001 | 0.017 |
+| 2 | RF shallow | 0.046 | 4.1 | 0.034 | 0.066 |
+| 2 | CatBoost shallow | 0.021 | 1.9 | 0.0001 | 0.029 |
+| 2 | LR + aerosol (scene-norm) | 0.051 | 4.4 | 0.030 | 0.083 |
+| 3 | Logistic regression | 0.120 | 3.4 | 0.038 | 0.087 |
+| 3 | Random forest | 0.081 | 2.3 | 0.012 | 0.038 |
+| 3 | CatBoost | 0.088 | 2.5 | 0.014 | 0.054 |
+| 3 | RF shallow | 0.078 | 2.2 | 0.010 | 0.037 |
+| 3 | CatBoost shallow | 0.107 | 3.0 | 0.020 | 0.076 |
+| 3 | LR + aerosol (scene-norm) | 0.140 | 3.9 | 0.042 | 0.101 |
+
+Reference, seed-0 U-Net c1 (scenes 1/2/3): AP 0.382/0.354/0.274, lift 11.1/30.9/7.7,
+R@0.125% FPR 0.105/0.245/0.054, R@1% FPR 0.259/0.461/0.243.
+
+### Definitions
+- AP: pixel-level average precision on the held-out scene.
+- Lift: AP / prevalence of fire pixels in the scene (as in the U-Net code; assumed identical for the
+  tabular code, not yet verified).
+- R@x% FPR: recall at the score threshold that gives a pixel false-positive rate of x%.
+
+### Caveats (state in the thesis)
+- Single fit per fold, no repeats. RF and CatBoost use randomness, so small differences between them
+  are not meaningful.
+- Precision, recall and F1 in the CSVs probably use a best-F1 threshold chosen on the held-out scene
+  itself (that is what the U-Net code does). If so, they are optimistic and should not be reported as
+  deployable performance. To be confirmed in `04_tabular_models.ipynb`.
+- To check whether the "scene-norm" aerosol uses statistics from the test scene itself (transductive).
+  If it does, describe it that way. It is the best tabular model.
+- Scene 2 has few fire pixels, so AP is very low for all tabular models; lift is still above 1.
+
+### Still open
+- Verify the threshold choice and the scene-norm method in `04_tabular_models.ipynb`.
+- Task 3 next (patch AP, scene 3: 0.723 vs 0.715).
+
+
+## Task 3: scene-3 patch AP, 0.723 vs 0.715 (resolved)
+
+- 0.723 (`05_unet.ipynb`, K=200, val = scene 3, 94 fire / 504 patches, no-skill 0.187): original notebook
+  model `unet_b16_s3000` (val pixel AP 0.3114 in `results/unet_b16_s3000_results.csv`). Patch AP is not
+  stored in any CSV, only printed in the notebook. Link to this model is inferred.
+- 0.715 (`results/unet_b16_s3000_heldout3_results.csv`, patch_ap 0.71494): LOSO fold 3, seed 0, c1,
+  pixel AP 0.2740. Same k=200 in `unet_loso.py` `metrics()`.
+- k sweep in the notebook (reported, none selected): k=20 0.713, 50 0.720, 200 0.723, 1000 0.735.
+- Fold 3 c1 patch AP over seeds 0-2: 0.710 (see seed_runs_long.csv).
+- Notebook pixel AP 0.311 is above all LOSO c1 fold-3 seeds (mean 0.287, SD 0.012), so the difference is
+  not just seed noise; setup differences not checked.
+- Thesis: text comparing U-Net with the frozen rule (recall 0.617 vs 0.596, precision 0.784 vs 0.757)
+  belongs to the notebook model -> 0.723; LOSO table -> 0.715 / 3-seed mean. Name the model next to each
+  number. Best-F1 threshold in the notebook was chosen on val (optimistic); do not present as deployable.
+
+  ## Task 4: FP16/INT8 on CPU (Section 3.6)
+
+Setup (old laptop): i5-8250U, GeForce 940MX (driver 556.12), Python 3.12.10, torch 2.14.1+cu126,
+4 CPU threads, one 512x512 patch at a time, forward pass only. Script: `bench_precision.py`.
+Model: seed-0 fold-3 c1 checkpoint (`results/unet_b16_s3000_heldout3.pt`), scene 3 (504 patches).
+- FP32: reproduces saved result exactly. Pixel AP 0.27400, lift 7.71, recall 0.054 @0.125% FPR,
+  0.243 @1% FPR, patch AP 0.71494 (k=200). State dict 4.39 MB. Forward time median 345 ms
+  (min 298, max 880). Result in `results/precision_bench.csv`.
+- FP16: runs on CPU (output dtype float16) but one cold forward pass took 159.7 s (about 460x slower
+  than FP32). Full scene-3 evaluation would take about 22 h, so it was not run. No AP change reported.
+  Single cold call, no warm-up. State dict size about 2.2 MB (calculated, not measured).
+- INT8: not attempted. Dynamic quantisation does not cover Conv2d; static quantisation needs calibration,
+  and accuracy without VNNI is unknown.
+- Thesis wording: FP16 supported but impractical on this CPU; INT8 not evaluated (future work).
+
+
+  ## Task 5 frozen plan: scene-4 final evaluation (decided 2026-11-30, before touching scene 4)
+
+- Machine: new laptop (RTX 5060, 16 GB RAM). Environment recorded there before the run.
+  Scenes 1-3 results come from the old laptop (940MX, driver 556.12, Python 3.12.10, torch 2.14.1+cu126;
+  `requirements_old_laptop.txt`).
+- Sanity check on new laptop before the final run: evaluate the existing fold-3 seed-0 c1 checkpoint with
+  `bench_precision.py fp32`; expect AP about 0.2740 / patch AP about 0.7149.
+- Models: U-Net c1 (primary) and U-Net c4 (secondary), both fixed now, 3 seeds each (0, 1, 2),
+  trained on scenes 1-3 together, 3000 steps. No selection after seeing scene 4.
+- Baselines: frozen rule (`frozen_rule_v1.json`) and LR + aerosol (scene-norm), the latter transductive
+  (uses scene-4 statistics).
+- Metrics (ranking only, no tuned threshold): pixel AP, lift, recall at 0.125% and 1% FPR, patch AP (k=200).
+  Report each seed, mean and sample SD (ddof=1). No precision/recall/F1 at a threshold tuned on scene 4.
+- Run once, record results and environment in a file, commit. If it crashes before results, fix the bug
+  without changing settings.
+- Caveats: seed variation only (one data split); new GPU/torch version may change numbers slightly.
