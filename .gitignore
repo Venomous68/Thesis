@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 Thumbs.db
 catboost_info/
+logs/
+results/*_seed*.pt
