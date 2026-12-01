@@ -1,4 +1,4 @@
-# Sen2Fire thesis - working notes
+﻿# Sen2Fire thesis - working notes
 
 
 
@@ -390,3 +390,37 @@ Model: seed-0 fold-3 c1 checkpoint (`results/unet_b16_s3000_heldout3.pt`), scene
 - Run once, record results and environment in a file, commit. If it crashes before results, fix the bug
   without changing settings.
 - Caveats: seed variation only (one data split); new GPU/torch version may change numbers slightly.
+
+
+
+
+
+
+## 2026-12-01: final U-Net models and tabular LOSO table
+
+### Final U-Net models (frozen before scene 4)
+- Script: `train_final.py`. Trains c1 and c4 with seeds 0-2 (6 models) on scenes 1-3 together. `load_index()` asserts scenes are a subset of {1,2,3}, so scene 4 was not read.
+- Settings are the same as in the LOSO runs: 3000 steps, 1500 fire crops, all background patches. The seed controls crop-bank sampling, initialisation and training RNG.
+- Outputs are in `results/final/`: `final_{cfg}_seed{N}.pt`, `*_stats.npz` (normalisation), `env.json` and `train_times.csv`.
+- Trained on an RTX 5060 Laptop GPU, torch 2.14.1+cu130 (about 2-3 min per model). These timings are not comparable with the earlier i5/940MX runs.
+- Scene 4 stays untouched until the single final-evaluation script is run.
+
+### Tabular LOSO table (scenes 1-3)
+- Source: `results/loso_scenes123_tabular_v2.csv`, written by `04_tabular_models.ipynb`, cell 11. Cell 7 produces the LR, RF and CatBoost rows.
+- Metrics: AP, lift (AP / prevalence), recall at 0.125% and 1% FPR. All are pixel-level and sample-weighted, on the held-out scene. Mean ± SD is over three folds, with a single seed per fold.
+- Means (AP / lift / R@0.125% / R@1%):
+  - LR + aerosol (scene-norm): 0.141 / 5.05 / 0.046 / 0.134
+  - Logistic regression: 0.114 / 4.13 / 0.032 / 0.100
+  - RF shallow: 0.094 / 3.62 / 0.021 / 0.075
+  - CatBoost shallow: 0.092 / 3.07 / 0.016 / 0.073
+  - Random Forest: 0.078 / 2.70 / 0.016 / 0.067
+  - CatBoost: 0.075 / 2.52 / 0.015 / 0.058
+- Caveat: the scene-norm aerosol median is computed from the held-out scene's own images (no labels).
+- Caveat: with n=3 scenes the SDs are large, so the ordering is descriptive only.
+
+### Frozen rule
+- `results/frozen_rule_v1.json`: patch-level, k=200 pixels with B12 >= 0.24 and ratio >= 1.45. Tuned on train scenes only (F1 0.6034).
+
+### Housekeeping
+- The smoke files `unet_b16_s20_heldout3_smoke*` were deleted, not committed.
+- `results/precision_bench.csv` now has a row from the new machine, so its rows are not comparable across machines.
