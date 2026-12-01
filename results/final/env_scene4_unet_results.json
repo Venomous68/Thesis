@@ -1,0 +1,5 @@
+{
+ "torch": "2.14.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+ "time": "2026-12-01 18:20:53"
+}

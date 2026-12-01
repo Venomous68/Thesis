@@ -424,3 +424,21 @@ Model: seed-0 fold-3 c1 checkpoint (`results/unet_b16_s3000_heldout3.pt`), scene
 ### Housekeeping
 - The smoke files `unet_b16_s20_heldout3_smoke*` were deleted, not committed.
 - `results/precision_bench.csv` now has a row from the new machine, so its rows are not comparable across machines.
+
+
+
+
+
+
+
+
+## 2026-12-01: scene-4 final evaluation (run once, settings frozen beforehand)
+
+- Commands: `python eval_final.py --scene 4 --final`, `python eval_baselines.py --scene 4 --final`. Models trained on scenes 1-3 (commit 079d60e). No settings changed after seeing scene 4.
+- Outputs: `results/final/scene4_unet_results.csv`, `results/final/scene4_baselines.json`, plus env files.
+- U-Net, 504 patches, 102 fire patches, mean ± sample SD over seeds 0-2 (AP / lift / R@0.125% / R@1% / patch AP k=200):
+  - c1 (primary): 0.177±0.003 / 3.06±0.05 / 0.026 / 0.135 / 0.550±0.004
+  - c4 (secondary): 0.199±0.005 / 3.44±0.09 / 0.030 / 0.145 / 0.561±0.004
+- Frozen rule (patch, k=200, B12>=0.24, ratio>=1.45): TP 51, FP 22, FN 51, TN 380; precision 0.699, recall 0.500, F1 0.583 (flag-all F1 0.337).
+- LR + aerosol (scene-norm), single balanced pixel sample, seed 0: AP 0.077, lift 1.33, R@0.125% 0.014, R@1% 0.035, prevalence 0.0578.
+- Caveats: one scene, one data split; SD is training-seed variation only. Scene-4 aerosol median 1.205 lies outside the training range (-0.68 to 0.92), so the scene-norm LR extrapolates (hypothesis, untested). c4 > c1 here but c1 >= c4 in LOSO, so I make no claim that either is better overall. Thresholded metrics were not used for U-Net.
