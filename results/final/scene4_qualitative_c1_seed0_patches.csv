@@ -1,0 +1,13 @@
+group,rel,fire_px,patch_score
+"Best hits (highest score, fire)",scene4/scene_4_patch_13_12.npz,95650,4.41189432144165
+"Best hits (highest score, fire)",scene4/scene_4_patch_14_12.npz,111591,4.325156211853027
+"Best hits (highest score, fire)",scene4/scene_4_patch_21_12.npz,99843,3.914501905441284
+"Worst misses (lowest score, fire)",scene4/scene_4_patch_2_13.npz,32537,-2.276728630065918
+"Worst misses (lowest score, fire)",scene4/scene_4_patch_15_1.npz,14732,-2.1212451457977295
+"Worst misses (lowest score, fire)",scene4/scene_4_patch_14_3.npz,16589,-2.070937395095825
+"Worst false alarms (highest score, no fire)",scene4/scene_4_patch_6_14.npz,0,3.237919807434082
+"Worst false alarms (highest score, no fire)",scene4/scene_4_patch_6_15.npz,0,3.209658145904541
+"Worst false alarms (highest score, no fire)",scene4/scene_4_patch_8_13.npz,0,3.0832715034484863
+Random fire patches (seed 0),scene4/scene_4_patch_3_14.npz,84002,2.405517578125
+Random fire patches (seed 0),scene4/scene_4_patch_21_8.npz,192679,3.0008106231689453
+Random fire patches (seed 0),scene4/scene_4_patch_5_19.npz,19900,1.3495019674301147
