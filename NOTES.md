@@ -497,3 +497,33 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - Confirm the value of `PATCH_PX`.
 
 **Commit message:** `Freeze tabular LOSO table v2 (6 models, folds 1-3)`
+
+
+
+### Task 3 resolution (scene-3 patch AP)
+- Table value 0.715 = `results/unet_b16_s3000_heldout3_results.csv`, `patch_ap` 0.7149 (LOSO fold 3, c1, seed 0, top-200 mean patch score).
+- Text value 0.723 = original `05_unet.ipynb` run (K=200); a different training run, not reproducible from the LOSO CSVs.
+- Earlier scene-3 pixel-AP pair 0.311 vs 0.274 = c4 seed 0 (0.3104) vs c1 seed 0 (0.2740): different configs, not a seed discrepancy.
+- c1 fold-3 patch AP across seeds 0/1/2: 0.715 / 0.694 / 0.721 (mean 0.710, SD 0.014). Use this in the thesis.
+- Thesis action: replace 0.723 with the LOSO number (0.715 seed 0, or mean 0.710 ± 0.014), or name the notebook model next to 0.723.
+
+
+
+
+### 2026-12-05: scene-4 qualitative figure (after final evaluation)
+- Final quantitative scene-4 evaluation was run once on 2026-12-01 (commit `1552f29`): U-Net c1/c4 x seeds 0-2, frozen rule, LR + aerosol.
+- `viz_scene4.py` was run afterwards (2026-12-05) with the frozen c1 seed-0 model to make the qualitative figure. It changed no model, setting or result. Patches shown: 3 highest-scoring fire, 3 lowest-scoring fire (misses), 3 highest-scoring non-fire (false alarms), 3 random fire patches (seed 0). Patch list: `results/final/scene4_qualitative_c1_seed0_patches.csv`.
+- Extreme rows are chosen by score, so they illustrate behaviour and are not typical.
+
+
+
+
+### Scene-4 final results (run once, 2026-12-01, commit 1552f29)
+- Models trained on scenes 1-3, tested on scene 4: 504 patches, 102 fire patches, weighted pixel prevalence 0.0578 (pixel AP no-skill 0.058, patch AP no-skill 0.202).
+- Env: torch 2.14.1+cu130, RTX 5060 Laptop GPU (`results/final/env_scene4_unet_results.json`).
+- U-Net (mean ± SD, ddof=1, seeds 0-2): c1 AP 0.177±0.003, lift 3.06±0.05, R@0.125% 0.026±0.003, R@1% 0.135±0.007, patch AP 0.550±0.004. c4 AP 0.199±0.005, lift 3.44±0.09, R@0.125% 0.031±0.005, R@1% 0.145±0.003, patch AP 0.562±0.004.
+- Paired c4-c1 (same seed): AP +0.022±0.007 (positive in all seeds), lift +0.38±0.11, patch AP +0.012±0.002; recall differences within seed spread.
+- LR + aerosol (scene-norm, transductive, single fit): AP 0.077, lift 1.33, R@0.125% 0.014, R@1% 0.035.
+- Frozen rule (patch level, k=200, B12>=0.24, ratio>=1.45): TP 51, FP 22, FN 51, TN 380; precision 0.699, recall 0.500, F1 0.583 (train 0.603; flag-all 0.337). Not comparable with pixel metrics.
+- Caveats: one data split (SDs = seeds only); c1 remains primary as pre-registered even though c4 is higher on scene 4; scene 4 is much harder than LOSO folds (AP 0.18-0.20 vs 0.33-0.34), cause not investigated.
+- Env note: commit af459bc (new-laptop package list) was saved on 2026-12-05, after the 2026-12-01 scene-4 run, despite its message. It records the current environment, not a snapshot taken at run time. The run's own environment is in results/final/env_scene4_unet_results.json (torch 2.14.1+cu130, RTX 5060 Laptop GPU).

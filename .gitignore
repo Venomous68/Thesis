@@ -7,3 +7,5 @@ Thumbs.db
 catboost_info/
 logs/
 results/*_seed*.pt
+results/final/dryrun_*
+results/final/env_dryrun_*
