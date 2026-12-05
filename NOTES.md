@@ -442,3 +442,58 @@ Model: seed-0 fold-3 c1 checkpoint (`results/unet_b16_s3000_heldout3.pt`), scene
 - Frozen rule (patch, k=200, B12>=0.24, ratio>=1.45): TP 51, FP 22, FN 51, TN 380; precision 0.699, recall 0.500, F1 0.583 (flag-all F1 0.337).
 - LR + aerosol (scene-norm), single balanced pixel sample, seed 0: AP 0.077, lift 1.33, R@0.125% 0.014, R@1% 0.035, prevalence 0.0578.
 - Caveats: one scene, one data split; SD is training-seed variation only. Scene-4 aerosol median 1.205 lies outside the training range (-0.68 to 0.92), so the scene-norm LR extrapolates (hypothesis, untested). c4 > c1 here but c1 >= c4 in LOSO, so I make no claim that either is better overall. Thresholded metrics were not used for U-Net.
+
+
+
+
+
+## Tabular LOSO metrics (scenes 1–3)
+
+**Source:** `results/loso_scenes123_tabular_v2.csv` (18 rows: 6 models × 3 folds; commit `371b5f7`). It supersedes v1, which has only LR, RF and CatBoost.
+
+**Protocol:** Each model is trained on two scenes and evaluated on the third (leave-one-scene-out). One seed per fold, so there is no variance estimate.
+
+**Weighting:** The held-out scene's pixels are subsampled per patch. Each sampled pixel gets an inverse-sampling weight (`nat_w` in `eval_baselines.py`), so every patch counts as its full pixel population:
+- Sampled fire pixel in patch g: weight = P_g / n_pos,g
+- Sampled non-fire pixel in patch g: weight = (PATCH_PX − P_g) / n_neg,g
+
+Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sampled fire and non-fire pixel counts. All metrics below are weighted, so they estimate full-scene performance.
+
+**Metric definitions** (`evalkit.py`):
+- **AP:** weighted `average_precision_score`.
+- **Lift:** weighted AP ÷ weighted prevalence of the held-out scene.
+- **Recall at 0.125% FPR** (`r_fpr_0125`): the maximum weighted ROC TPR among points with FPR ≤ 0.00125.
+- **Recall at 1% FPR** (`r_fpr_1`): the same, with FPR ≤ 0.01. No interpolation.
+- **Aggregation:** unweighted mean of the three folds.
+- **Not reported:** the `precision` and `recall` columns. They use a fixed score ≥ 0.5 threshold and aren't comparable across models.
+
+**Fold means:**
+
+| Model | AP | Lift | Recall @0.125% FPR | Recall @1% FPR |
+|---|---|---|---|---|
+| LR | 0.114 | 4.13 | 0.032 | 0.100 |
+| LR + aerosol (scene-norm) | 0.141 | 5.05 | 0.046 | 0.134 |
+| RF | 0.078 | 2.70 | 0.016 | 0.067 |
+| RF shallow | 0.094 | 3.62 | 0.021 | 0.075 |
+| CatBoost | 0.075 | 2.52 | 0.015 | 0.058 |
+| CatBoost shallow | 0.092 | 3.07 | 0.016 | 0.073 |
+
+**Per-fold AP (folds 1 / 2 / 3):**
+- LR: 0.179 / 0.043 / 0.120
+- LR + aerosol: 0.233 / 0.051 / 0.140
+- RF: 0.132 / 0.023 / 0.081
+- RF shallow: 0.158 / 0.046 / 0.078
+- CatBoost: 0.119 / 0.019 / 0.088
+- CatBoost shallow: 0.150 / 0.021 / 0.107
+
+**Observations (descriptive only):**
+- LR + aerosol has the highest AP in all three folds. The fold-2 gap over LR is small (0.051 vs 0.043).
+- Shallow tree variants have higher mean AP than the full versions. The cause was not tested.
+- Fold 2 has low prevalence (about 1.15%), so its weighted metrics are noisy.
+- Single seed per fold: no significance claims.
+
+**TODO before merging with the U-Net table:**
+- Confirm `unet_loso.py` builds `w_h` the same way (it uses the same `evalkit` functions).
+- Confirm the value of `PATCH_PX`.
+
+**Commit message:** `Freeze tabular LOSO table v2 (6 models, folds 1-3)`
