@@ -527,3 +527,20 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - Frozen rule (patch level, k=200, B12>=0.24, ratio>=1.45): TP 51, FP 22, FN 51, TN 380; precision 0.699, recall 0.500, F1 0.583 (train 0.603; flag-all 0.337). Not comparable with pixel metrics.
 - Caveats: one data split (SDs = seeds only); c1 remains primary as pre-registered even though c4 is higher on scene 4; scene 4 is much harder than LOSO folds (AP 0.18-0.20 vs 0.33-0.34), cause not investigated.
 - Env note: commit af459bc (new-laptop package list) was saved on 2026-12-05, after the 2026-12-01 scene-4 run, despite its message. It records the current environment, not a snapshot taken at run time. The run's own environment is in results/final/env_scene4_unet_results.json (torch 2.14.1+cu130, RTX 5060 Laptop GPU).
+
+
+
+
+### FP32 vs FP16 benchmark (new laptop, CPU, 4 threads, run 2026-12-05 to 12-07)
+- Model: c1 seed 0 fold-3 checkpoint (`unet_b16_s3000_heldout3.pt`), scene 3, 504 patches. Scene 4 not used. torch 2.14.1+cu130. Old-laptop results: `results/precision_bench_oldlaptop.csv`; new-laptop: `results/precision_bench.csv`.
+- FP32: AP 0.274002, lift 7.712, R@0.125% 0.0541, R@1% 0.2430, patch AP 0.7149, 4.39 MB, median 190 ms/patch.
+- FP16: AP 0.274011, lift 7.712, R@0.125% 0.0541, R@1% 0.2434, patch AP 0.7149, 2.22 MB, median 233 s/patch (about 1,230x slower; no efficient FP16 CPU kernels). Max latency (25,360 s) is a stall or sleep artifact; do not quote.
+- Conclusion: FP16 preserves accuracy and halves model size; CPU FP16 latency is not meaningful. INT8 not tested. GPU FP16 latency not measured.
+
+
+
+### FP32 vs FP16 on GPU (RTX 5060 Laptop, batch 1, 2026-12-07)
+- Script `bench_precision_gpu.py`, output `results/precision_bench_gpu.csv`. Same model, scene 3 (504 patches), stats and metrics as the CPU benchmark; scene 4 not used. 10-patch warm-up, `cuda.synchronize()` around the forward pass; timing excludes data loading.
+- FP32: AP 0.273994, lift 7.712, R@0.125% 0.0541, R@1% 0.2427, patch AP 0.7149, median 7.30 ms/patch, peak 175 MB.
+- FP16: AP 0.273980, lift 7.712, R@0.125% 0.0542, R@1% 0.2432, patch AP 0.7149, median 5.63 ms/patch, peak 87 MB.
+- FP16 keeps accuracy (differences at 5th decimal), halves memory, ~1.3x faster at batch 1. Single timing run on a laptop GPU; speedup approximate. INT8 not tested.
