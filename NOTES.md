@@ -623,6 +623,47 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 
 
 
+## 2026-12-15 - Scene 4 final results (single evaluation, run 2026-12-01; summary added 2026-12-15)
+
+### Provenance
+- Source files: `results/final/scene4_unet_results.csv` and `results/final/scene4_baselines.json` (both written 2026-12-01 ~18:20-18:25). Checkpoints: `results/final/final_{c1,c4}_seed{0,1,2}.pt`, trained on scenes 1-3 only.
+- Scene 4 was evaluated once; `env_scene4_unet_results.json` records the environment. The qualitative figure (`scene4_qualitative_c1_seed0.png`, c1 seed 0) was made on 2026-12-05, after the evaluation. It was not used for any decision.
+- 504 patches, 102 with fire (20.2%). Pixel prevalence 0.0578.
+
+### U-Net results (mean +/- SD over 3 seeds)
+| Metric | c1 (13 ch) | c4 (4 ch) | Paired c4 - c1 |
+|---|---|---|---|
+| Pixel AP | 0.177 +/- 0.003 | 0.199 +/- 0.005 | +0.022 +/- 0.006 (3/3 seeds) |
+| Lift | 3.06 +/- 0.05 | 3.44 +/- 0.09 | +0.38 +/- 0.11 (3/3) |
+| Recall at 0.125% FPR | 0.026 +/- 0.003 | 0.031 +/- 0.005 | +0.005 +/- 0.006 (2/3) |
+| Recall at 1% FPR | 0.135 +/- 0.007 | 0.145 +/- 0.003 | +0.010 +/- 0.010 (2/3) |
+| Patch AP | 0.550 +/- 0.004 | 0.562 +/- 0.004 | +0.012 +/- 0.002 (3/3) |
+
+Per-seed pixel AP: c1 0.1797 / 0.1742 / 0.1757; c4 0.1992 / 0.2036 / 0.1928.
+
+### Baselines (scene 4)
+- Pixel-level logistic regression on aerosol, scene-normalised: AP 0.077, lift 1.33, recall at 0.125% FPR 0.014, recall at 1% FPR 0.035. U-Net AP is about 2.3x (c1) and 2.6x (c4) this baseline.
+- Patch-level frozen rule (k = 200 pixels, B12 >= 0.24, ratio >= 1.45; tuned on training scenes only, train F1 0.603): TP 51, FP 22, FN 51, TN 380; precision 0.699, recall 0.500, F1 0.583. Flag-all patch F1 is 0.337.
+- Not comparable: the rule's F1 is a single operating point; the U-Net has only patch AP so far. A U-Net patch F1 at a training-fixed threshold would be a second look at scene 4 and must be disclosed as post-hoc, and agreed with the supervisor first.
+
+### Interpretation (descriptive)
+- Scene 4 is harder than the LOSO scenes: pixel AP is 0.18-0.20 vs 0.33-0.34 in LOSO; patch AP is 0.55-0.56.
+- c4 is ahead of c1 on pixel AP, lift and patch AP in all 3 seeds; the recall-at-FPR gaps are within noise. In LOSO, c1 was slightly ahead (AP 0.340 vs 0.328, paired c4 - c1 -0.012 +/- 0.011, within noise). The band-set ranking depends on the scene; do not claim either band set is better overall.
+- Seed SD covers seed variation on one test scene only, not scene-to-scene variation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
