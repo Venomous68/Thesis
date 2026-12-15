@@ -732,3 +732,8 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 - Size: state dict 2.22 MB vs 4.39 MB. GPU (RTX 5060 Laptop): median 5.63 ms vs 7.30 ms (~1.3x), peak memory 86.9 MB vs 174.8 MB.
 - The CPU FP16 latency in precision_bench.csv (median 233,342 ms, max ~25e6 ms) is a measurement artifact and is not reported; CPU latency is reported for FP32 and INT8 only.
 - Reading: FP16 is the usable reduced-precision option (no accuracy cost, ~2x smaller, ~1.3x faster on GPU); INT8 PTQ is a negative result (AP 0.125).
+
+## 2026-12-15 - Wide label-tolerance check (label_tolerance_wide.py; c1, base 16, seed 0, folds 1-3)
+- Pixels within r px (Chebyshev) of a labelled fire excluded from negatives. AP r=0/8/16/32/64/100: fold 1 .382/.393/.402/.420/.447/.468; fold 2 .354/.373/.391/.424/.457/.467; fold 3 .274/.282/.289/.304/.323/.335. Mean .337 -> .423 at r=100 (about +25% relative). Recall at 1% FPR rises by 0.02-0.06.
+- Reading: coarse (1 km MOD14A1) labels explain part of the false-positive load, but AP stays far below 1 even with a 100 px (about one MODIS cell) exclusion; most false positives are >1 km from labelled fire. Sensitivity analysis, not corrected AP (no null model). Image inspection (fp_inspection_scene3.png) shows top false positives on SWIR-hot features, not on smoke. MODIS/Sentinel-2 timing mismatch is an untested hypothesis. Single seed.
+- Cloud mask and image refinement not pursued: SWIR already penetrates smoke; scores are low on cyan/white smoke; preprocessing changes would invalidate the frozen protocol.
