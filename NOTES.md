@@ -683,3 +683,23 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 - c1 (13 ch): 1,083,490 params, 10.465 GMACs (20.93 GFLOPs as 2 x MACs). c2 (12 ch): 1,083,346 params, 10.427 GMACs. c4 (4 ch): 1,082,194 params, 10.125 GMACs (20.25 GFLOPs).
 - c4 vs c1: -3.2% MACs, -0.12% params. Only the first conv depends on input channels. Do not claim a compute or model-size benefit for c4; the saving is in input data (4 vs 13 channels).
 - BatchNorm, ReLU, pooling and bilinear upsampling are not counted.
+
+## 2026-12-15 - CANONICAL NUMBERS FOR THE THESIS (supersedes earlier conflicting lines)
+Rule: name the model/config next to every number. Scene 4 numbers are the single final evaluation (2026-12-01).
+
+LOSO, scenes 1-3, 3 seeds (mean +/- SD)
+- Pixel AP: c1 0.340 +/- 0.008; c4 0.328 +/- 0.009; paired c4 - c1 -0.012 +/- 0.011 (within noise). Seed-0-only c4 value 0.337 (0.3366) is not the 3-seed mean.
+- Scene 3 (fold 3) pixel AP: c1 0.287 +/- 0.012 (seeds 0.274 / 0.297 / 0.291); c4 0.305 +/- 0.010.
+- Scene 3 patch AP: c1 0.710 +/- 0.014 (0.715 / 0.694 / 0.721). The notebook value 0.723 and pixel AP 0.311 are from the original notebook model (attribution of 0.311 unverified); do not mix them with LOSO values.
+- Fixed-threshold F1 (threshold chosen on training scenes): c1 0.350 +/- 0.018; c4 0.366 +/- 0.015; paired c4 - c1 +0.015 +/- 0.026 (5/9 pairs). Oracle F1: c1 0.423 +/- 0.009; c4 0.413 +/- 0.010.
+
+Scene 4, final test, 3 seeds
+- Pixel AP: c1 0.177 +/- 0.003; c4 0.199 +/- 0.005; paired +0.022 +/- 0.006 (3/3). Patch AP: c1 0.550; c4 0.562. Pixel prevalence 0.0578.
+- Baselines: aerosol logistic regression AP 0.077; frozen patch rule F1 0.583 (precision 0.699, recall 0.500); flag-all F1 0.337.
+
+Scene-3 diagnostics (seed 0)
+- c1 FP 19.58M (FPR 15.4%), c2 (no aerosol) FP 23.89M (18.7%); c1 seed spread 14.6M-19.6M, so aerosol removal shows no effect. c4 FP across seeds 6.1M / 7.7M / 13.4M.
+
+Complexity (512x512, base 16): c1 10.47 GMACs, c4 10.13 GMACs (-3.2%); about 1.08M params for all.
+
+Superseded: the "same recipe" / "~0.04 AP run-to-run spread" wording near line 161 is outdated. Do not use it.
