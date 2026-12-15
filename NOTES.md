@@ -655,25 +655,6 @@ Per-seed pixel AP: c1 0.1797 / 0.1742 / 0.1757; c4 0.1992 / 0.2036 / 0.1928.
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-some pointers 
-Two points for the thesis:
-
-Name the model next to each number. Write "original notebook model" for 0.311 and 0.723, and "LOSO c1, fold 3" for the others. Don't present them as the same result.
-
-Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, but you later traced the pair to different setups (lines 230 and 275). Don't use that wording in the thesis.
 ## 2026-12-15 - Correction to the 0.311 vs 0.274 attribution (line ~506)
 - Fold-3 pixel AP from seed_runs_long.csv: c1 0.2740 / 0.2973 / 0.2907 (mean 0.287, SD 0.012); c4 0.3104 / 0.3106 / 0.2931 (mean 0.305, SD 0.010).
 - 0.311 matches the notebook model (val AP 0.3114, link inferred) and also rounds from c4 seeds 0 and 1 (0.3104, 0.3106). It cannot be attributed to a single model. Do not state "0.311 = c4 seed 0" in the thesis.
@@ -720,3 +701,18 @@ Superseded: the "same recipe" / "~0.04 AP run-to-run spread" wording near line 1
 - Pixel AP (folds 1/2/3, mean): base 8 0.358/0.311/0.293 (0.321); base 16 0.382/0.354/0.274 (0.337); base 32 0.389/0.326/0.322 (0.345).
 - Lift (1/2/3): base 8 10.4/27.1/8.3; base 32 11.3/28.5/9.1 (base 16: 11.1/30.9/7.7). Recall at 1% FPR: base 8 0.285/0.436/0.268; base 32 0.282/0.430/0.283. Scene-3 patch AP: base 8 0.714; base 32 0.730 (base 16 0.715).
 - Mean AP gain per width step is about 0.016 (8->16) and 0.009 (16->32); c1 base-16 3-seed SD is 0.008, so the 16->32 step is within noise. One seed per width, descriptive only. Params scale roughly with width squared; exact MACs not yet counted for base 8/32.
+
+
+
+
+
+
+some pointers 
+Two points for the thesis:
+
+Name the model next to each number. Write "original notebook model" for 0.311 and 0.723, and "LOSO c1, fold 3" for the others. Don't present them as the same result.
+
+Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, but you later traced the pair to different setups (lines 230 and 275). Don't use that wording in the thesis.
+### Width cost (count_macs.py, 512x512, c1, conv/transposed-conv MACs only)
+- Base 8: 272,178 params, 2.741 GMAC. Base 16: 1,083,490 params, 10.465 GMAC. Base 32: 4,323,522 params, 40.861 GMAC. About 4x per doubling.
+- With the width sweep: base 8 is about 3.8x cheaper than base 16 for about 0.016 lower mean pixel AP (single seed). Base 32 is about 3.9x costlier for about 0.009 higher, within seed noise.

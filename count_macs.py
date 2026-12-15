@@ -1,4 +1,4 @@
-﻿import torch, torch.nn as nn
+﻿import sys, torch, torch.nn as nn
 from unet_slim import UNetSlim
 
 def macs(model, n_ch, size):
@@ -17,7 +17,8 @@ def macs(model, n_ch, size):
     return total[0]
 
 for name, n in [("c1", 13), ("c2", 12), ("c4", 4)]:
-    m = UNetSlim(n_classes=2, n_channels=n, base=16).eval()
+    m = UNetSlim(n_classes=2, n_channels=n, base=int(sys.argv[1]) if len(sys.argv) > 1 else 16).eval()
     p = sum(x.numel() for x in m.parameters())
     g = macs(m, n, 512)
     print(f"{name}: channels={n} params={p:,} MACs(512x512)={g/1e9:.3f} G FLOPs(2xMACs)={2*g/1e9:.3f} G")
+
