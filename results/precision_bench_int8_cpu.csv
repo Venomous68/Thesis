@@ -1,0 +1,2 @@
+dtype,device,ap,lift,r_fpr_0125,r_fpr_1,patch_ap,median_ms,fp32_median_ms_first20,state_dict_MB,fp32_state_dict_MB,nonfinite_scores,calib_patches,calib_scenes,torch,patches
+int8_static_onednn,cpu 4 threads,0.12529054673367457,3.5265055142185413,0.02888893339002968,0.06849875969639617,0.5529677307752118,78.65070000002561,164.81449999997722,1.141575,4.386559,0,32,"1,2",2.14.1+cu130,504

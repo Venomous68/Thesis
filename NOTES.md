@@ -573,3 +573,12 @@ Add-Content NOTES.md @'
 - Single evaluation of scene 4, one scene, 3 seeds: descriptive.
 - Chronology: quantitative evaluation 2026-12-01 18:20-18:24; qualitative figure (c1 seed 0) 2026-12-05 09:56, after the evaluation, so no pre-final exposure of scene 4. Scene-3 dry run 2026-12-05 10:24. Nothing was rerun.
 '@
+
+
+
+some pointers 
+Two points for the thesis:
+
+Name the model next to each number. Write "original notebook model" for 0.311 and 0.723, and "LOSO c1, fold 3" for the others. Don't present them as the same result.
+
+Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, but you later traced the pair to different setups (lines 230 and 275). Don't use that wording in the thesis.
