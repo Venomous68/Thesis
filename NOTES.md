@@ -561,7 +561,7 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 
 
 
-Add-Content NOTES.md @'
+
 
 ## Scene 4 final evaluation (run once, 2026-12-01; commit 1552f29)
 - 504 patches, 102 with fire; pixel prevalence 0.0578. Environment: torch 2.14.1+cu130, RTX 5060 Laptop GPU (env_scene4_unet_results.json, 2026-12-01 18:20).
@@ -572,7 +572,58 @@ Add-Content NOTES.md @'
 - Frozen patch rule (B12 >= 0.24, ratio >= 1.45, k=200, tuned on train scenes only): TP 51 FP 22 FN 51 TN 380; precision 0.699, recall 0.500, F1 0.583; flag-all F1 0.337.
 - Single evaluation of scene 4, one scene, 3 seeds: descriptive.
 - Chronology: quantitative evaluation 2026-12-01 18:20-18:24; qualitative figure (c1 seed 0) 2026-12-05 09:56, after the evaluation, so no pre-final exposure of scene 4. Scene-3 dry run 2026-12-05 10:24. Nothing was rerun.
-'@
+
+
+
+
+### Static INT8 on CPU (new laptop, 4 threads, run 2026-12-15)
+- Script `bench_int8_cpu.py`, output `results/precision_bench_int8_cpu.csv`. FX graph-mode static PTQ, onednn backend, torch 2.14.1 (torch.ao.quantization is deprecated; warnings printed).
+- Model: seed-0 fold-3 c1 checkpoint, scene 3 (504 patches). Calibration: 32 random patches from scenes 1-2 (seed 0); scene 3 and scene 4 not used for calibration. No tuning of calibration or observers.
+- INT8: AP 0.1253, lift 3.53, R@0.125% 0.0289, R@1% 0.0685, patch AP 0.5530, state dict 1.14 MB (FP32 4.39 MB), median 78.7 ms/patch vs FP32 164.8 ms (first 20 patches, same machine).
+- INT8 is not accuracy-preserving in this configuration (AP 0.274 -> 0.125); FP16 is. Single calibration draw, single checkpoint. Latency approximate.
+- Thesis wording: naive static INT8 gave ~3.8x smaller model and ~2x faster CPU inference but large accuracy loss; better calibration not explored.
+
+
+
+
+## 2026-12-15 - Train-fixed threshold metrics and scene-3 diagnostics (dev scenes 1-3 only; scene 4 not touched)
+
+### Method
+- `threshold_loso.py`: for each LOSO fold, rebuild the training bank (same seed) to recover normalisation stats, score the two training scenes with the saved checkpoint, pick the F1-best pixel threshold there (4000-bin histogram), then apply that fixed threshold to the held-out scene. Oracle F1 (threshold chosen on the held-out scene itself) is stored alongside as an upper bound. Output: `results/threshold_loso.csv`.
+- Training scenes are in-sample for the model, so the training-chosen threshold can be miscalibrated for a new scene.
+- The F1/precision/recall inside `unet_loso.py::metrics` use the oracle threshold; do not report them as deployable.
+
+### Results (mean over folds 1-3; 3 seeds, scene 4 excluded)
+- c1 (13 ch): F1 at train-fixed threshold 0.350 +/- 0.018; oracle F1 0.423 +/- 0.009; IoU 0.216 +/- 0.013.
+- c4 (4 ch): F1 0.366 +/- 0.015; oracle F1 0.413 +/- 0.010; IoU 0.227 +/- 0.010.
+- Paired c4 - c1 at fixed threshold: +0.015 +/- 0.026 (c4 higher in 5 of 9 seed x fold pairs). Oracle F1: -0.011 (c4 higher in 3 of 9). No clear difference.
+- Seed 0 only (c2 has no other seeds): fixed-threshold F1 / oracle F1 = c1 0.336 / 0.416, c2 0.321 / 0.407, c4 0.381 / 0.423. The seed-0 c4 advantage did not persist over 3 seeds; do not quote it.
+- Cost of fixing the threshold on training scenes: about 0.07 F1 (c1), 0.05 (c4) relative to the oracle, mostly from fold 3 (scene 3).
+- The c4 "0.337" in Tables 3.2/4.3 is the seed-0 mean AP over folds 1-3 (0.3366). 3-seed AP: c1 0.340 +/- 0.008, c4 0.328 +/- 0.009, paired c4 - c1 -0.012 +/- 0.011.
+
+### Scene 3 (c1, seed 0, threshold 0.475)
+- Pixel confusion: TN 107,847,260; FP 19,579,304; FN 1,666,851; TP 3,027,161. Recall 0.645, precision 0.134, FPR 15.4%, F1 0.222, IoU 0.125. The model flags about 4.8x more fire pixels than are labelled (pixel prevalence 3.55%).
+- The optimal threshold on scene 3 (1.06) is more than twice the training-chosen one. Transfer error goes both ways: fold 1 too conservative, fold 3 too permissive, fold 2 transfers well.
+- FPs are widespread: 277 of 504 patches contain FPs; the top 10 patches hold 12% and the top 50 hold 49%.
+- Mean aerosol channel: FP pixels 2.48, TP 2.62, TN 0.83. B12 and B11 means for FP pixels are not higher than for TN. This is co-occurrence with smoke, not evidence that the model uses aerosol.
+- Label completeness check (`check_b12_candidates.py`, B12 >= 0.24 and B12/B11 >= 1.45; the B12/B11 ratio is my assumed definition of the frozen-rule ratio): 45 of 410 no-fire patches have >= 10 such pixels (25 have >= 100); 64 of 94 fire patches do. FPs in no-fire patches: 12.84M of 19.58M; FPs in no-fire patches with >= 10 candidate pixels: 5.60M (28.6% of all FPs, an upper bound for the unlabelled-fire explanation). In patch 9_36, 253,026 FP pixels vs 3,229 candidate pixels.
+- Labels are coarse blocks; the model responds along thin fire fronts (e.g. patch 2_24), so pixel-level scores are harsh on this dataset. The score maps (sigmoid of logit difference) are not calibrated probabilities; the training bank is fire-enriched.
+
+### Aerosol test (c2 = 12 spectral bands, no aerosol; seed 0, scene 3, train-fixed threshold 0.523)
+- FP 23,887,764 (FPR 18.7%), recall 0.636, precision 0.111, F1 0.189. Not better than c1, so the hypothesis that c1 uses aerosol as a smoke cue is not supported.
+- c1 fold-3 FPs by seed: 19.6M / 14.6M / 14.7M; c4: 6.1M / 7.7M / 13.4M. The c1 vs c2 gap (4.3M) is smaller than the seed spread of c1 (about 5M). c4 has fewer FPs in all 3 seeds, but the ranges overlap; treat as a tendency.
+- Remaining candidate explanations (untested): fire-enriched training prior, scene-to-scene domain shift, label coarseness/incompleteness.
+
+### Files
+- `threshold_loso.py`, `viz_scene3_confusion.py`, `viz_scene3_panels.py`, `check_b12_candidates.py`, `viz_scene3_c2.py`
+- `results/threshold_loso.csv`, `results/diagnostics/` (confusion matrices, panels, patch tables, B12 candidate CSV)
+- Band order (12 bands, no B10): idx 0..11 = B1,B2,B3,B4,B5,B6,B7,B8,B8A,B9,B11,B12; idx 12 = aerosol.
+
+
+
+
+
+
 
 
 
