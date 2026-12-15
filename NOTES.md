@@ -709,3 +709,9 @@ Superseded: the "same recipe" / "~0.04 AP run-to-run spread" wording near line 1
 - B12/B11 (best): AP 0.064 / 0.026 / 0.059, lift 1.87 / 2.27 / 1.67, recall at 1% FPR 0.062 / 0.027 / 0.060 for scenes 1 / 2 / 3. Raw B12 lift 0.92 / 1.49 / 0.91. Gated ratio AP 0.048 / 0.024 / 0.048.
 - U-Net c1 seed 0 (scenes 1/2/3): AP 0.382 / 0.354 / 0.274, lift 11.1 / 30.9 / 7.7. U-Net AP is about 6x / 14x / 4.6x the best index.
 - Check: scene-2 B12/B11 lift 2.2660 equals the Random Forest scene-3 lift in loso_all_models_with_unet.csv; probably coincidence, verify the CSV rows.
+
+## 2026-12-15 - Pixel-level index baselines, scenes 1-3 (pixel_index_baseline.py -> results/pixel_index_baseline.csv; scene 4 not used)
+- Scores: B12, B12/B11 (ratio denominator assumed B11), ratio gated by B12 >= 0.24. 4000-bin histogram AP, step interpolation.
+- B12/B11 (best): AP 0.064 / 0.026 / 0.059, lift 1.87 / 2.27 / 1.67, recall at 1% FPR 0.062 / 0.027 / 0.060 for scenes 1 / 2 / 3. Raw B12 lift 0.92 / 1.49 / 0.91. Gated ratio AP 0.048 / 0.024 / 0.048.
+- U-Net c1 seed 0 (scenes 1/2/3): AP 0.382 / 0.354 / 0.274, lift 11.1 / 30.9 / 7.7. U-Net AP is about 6x / 14x / 4.6x the best index.
+- Check: scene-2 B12/B11 lift 2.2660 equals the Random Forest scene-3 lift in loso_all_models_with_unet.csv; probably coincidence, verify the CSV rows.
