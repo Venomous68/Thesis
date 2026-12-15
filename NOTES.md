@@ -721,3 +721,8 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 - Pixels within r px of a labelled fire (Chebyshev, 3x3 dilation) are excluded from negatives; r=0 reproduces stored AP.
 - AP (r=0/1/2/4): fold 1 .382/.383/.385/.387; fold 2 .354/.357/.359/.364; fold 3 .274/.275/.276/.278. Recall at 1% FPR changes by <=0.004.
 - Conclusion: label-edge misalignment explains little of the false-positive load (AP gain at r=4 is 0.004-0.009). Does not rule out unlabelled fire or label noise away from fire pixels. Single seed.
+
+## 2026-12-15 - Reduced precision (INT8 result; FP16 from bench_precision.py, preserves AP)
+- INT8: static PTQ (FX graph mode, oneDNN), CPU 4 threads, calibration 32 patches from scenes 1-2, tested on all 504 scene-3 patches; no non-finite scores.
+- INT8 AP 0.125 (FP32 0.274), lift 3.53, recall at 1% FPR 0.068, patch AP 0.553. State dict 1.14 MB vs 4.39 MB FP32. Median latency 78.7 ms vs 164.8 ms FP32 (FP32 timed on first 20 patches only, so speed-up of ~2.1x is approximate).
+- Reading: size and speed improve, but INT8 PTQ loses more than half of AP, so it is reported as a negative result; FP16 is the usable reduced-precision option. Single checkpoint, single scene, one calibration set; no quantization-aware training or per-layer sensitivity tried.
