@@ -716,3 +716,8 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 ### Width cost (count_macs.py, 512x512, c1, conv/transposed-conv MACs only)
 - Base 8: 272,178 params, 2.741 GMAC. Base 16: 1,083,490 params, 10.465 GMAC. Base 32: 4,323,522 params, 40.861 GMAC. About 4x per doubling.
 - With the width sweep: base 8 is about 3.8x cheaper than base 16 for about 0.016 lower mean pixel AP (single seed). Base 32 is about 3.9x costlier for about 0.009 higher, within seed noise.
+
+## 2026-12-15 - Label-tolerance check (label_tolerance.py; c1, base 16, seed 0, folds 1-3)
+- Pixels within r px of a labelled fire (Chebyshev, 3x3 dilation) are excluded from negatives; r=0 reproduces stored AP.
+- AP (r=0/1/2/4): fold 1 .382/.383/.385/.387; fold 2 .354/.357/.359/.364; fold 3 .274/.275/.276/.278. Recall at 1% FPR changes by <=0.004.
+- Conclusion: label-edge misalignment explains little of the false-positive load (AP gain at r=4 is 0.004-0.009). Does not rule out unlabelled fire or label noise away from fire pixels. Single seed.
