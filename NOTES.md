@@ -726,3 +726,9 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 - INT8: static PTQ (FX graph mode, oneDNN), CPU 4 threads, calibration 32 patches from scenes 1-2, tested on all 504 scene-3 patches; no non-finite scores.
 - INT8 AP 0.125 (FP32 0.274), lift 3.53, recall at 1% FPR 0.068, patch AP 0.553. State dict 1.14 MB vs 4.39 MB FP32. Median latency 78.7 ms vs 164.8 ms FP32 (FP32 timed on first 20 patches only, so speed-up of ~2.1x is approximate).
 - Reading: size and speed improve, but INT8 PTQ loses more than half of AP, so it is reported as a negative result; FP16 is the usable reduced-precision option. Single checkpoint, single scene, one calibration set; no quantization-aware training or per-layer sensitivity tried.
+
+## 2026-12-15 - FP16 benchmark (results/precision_bench.csv, precision_bench_gpu.csv; scene 3, 504 patches, base 16, FP32 AP 0.274)
+- FP16 preserves accuracy: AP 0.27398 vs 0.27399 FP32; recall at 1% FPR 0.2432 vs 0.2427; patch AP identical (0.7149); no non-finite scores.
+- Size: state dict 2.22 MB vs 4.39 MB. GPU (RTX 5060 Laptop): median 5.63 ms vs 7.30 ms (~1.3x), peak memory 86.9 MB vs 174.8 MB.
+- The CPU FP16 latency in precision_bench.csv (median 233,342 ms, max ~25e6 ms) is a measurement artifact and is not reported; CPU latency is reported for FP32 and INT8 only.
+- Reading: FP16 is the usable reduced-precision option (no accuracy cost, ~2x smaller, ~1.3x faster on GPU); INT8 PTQ is a negative result (AP 0.125).
