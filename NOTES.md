@@ -715,3 +715,8 @@ Superseded: the "same recipe" / "~0.04 AP run-to-run spread" wording near line 1
 - B12/B11 (best): AP 0.064 / 0.026 / 0.059, lift 1.87 / 2.27 / 1.67, recall at 1% FPR 0.062 / 0.027 / 0.060 for scenes 1 / 2 / 3. Raw B12 lift 0.92 / 1.49 / 0.91. Gated ratio AP 0.048 / 0.024 / 0.048.
 - U-Net c1 seed 0 (scenes 1/2/3): AP 0.382 / 0.354 / 0.274, lift 11.1 / 30.9 / 7.7. U-Net AP is about 6x / 14x / 4.6x the best index.
 - Check: scene-2 B12/B11 lift 2.2660 equals the Random Forest scene-3 lift in loso_all_models_with_unet.csv; probably coincidence, verify the CSV rows.
+
+## 2026-12-15 - Width sweep (c1, seed 0, LOSO folds 1-3; scene 4 not used). unet_loso.py now has --base (default 16, tags unchanged)
+- Pixel AP (folds 1/2/3, mean): base 8 0.358/0.311/0.293 (0.321); base 16 0.382/0.354/0.274 (0.337); base 32 0.389/0.326/0.322 (0.345).
+- Lift (1/2/3): base 8 10.4/27.1/8.3; base 32 11.3/28.5/9.1 (base 16: 11.1/30.9/7.7). Recall at 1% FPR: base 8 0.285/0.436/0.268; base 32 0.282/0.430/0.283. Scene-3 patch AP: base 8 0.714; base 32 0.730 (base 16 0.715).
+- Mean AP gain per width step is about 0.016 (8->16) and 0.009 (16->32); c1 base-16 3-seed SD is 0.008, so the 16->32 step is within noise. One seed per width, descriptive only. Params scale roughly with width squared; exact MACs not yet counted for base 8/32.

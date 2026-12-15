@@ -98,10 +98,10 @@ def make_batch(bank, stats, rng, sel, bs=8):
     return torch.from_numpy(np.stack(xs)), torch.from_numpy(np.stack(ys))
 
 
-def train(bank, stats, steps, seed, ckpt, sel, k=3):
+def train(bank, stats, steps, seed, ckpt, sel, k=3, base=16):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    model = UNetSlim(n_classes=2, n_channels=len(sel), base=16, k=k).to(DEVICE)
+    model = UNetSlim(n_classes=2, n_channels=len(sel), base=base, k=k).to(DEVICE)
     opt = torch.optim.Adam(model.parameters(), lr=1e-3)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=1e-5)
     every = min(100, steps)
@@ -165,7 +165,7 @@ def metrics(S, YV):
             "fire_patches": int(y_p.sum()), "patches": len(y_p)}
 
 
-def run_fold(held_out, steps=3000, seed=0, smoke=False, cfg="c1", k=3):
+def run_fold(held_out, steps=3000, seed=0, smoke=False, cfg="c1", k=3, base=16):
     assert held_out in (1, 2, 3)
     sel = CONFIGS[cfg]
     idx = load_index()
@@ -179,12 +179,12 @@ def run_fold(held_out, steps=3000, seed=0, smoke=False, cfg="c1", k=3):
     bank = build_bank(train_df, n_fire=60 if smoke else 1500, seed=seed, max_bg=60 if smoke else None)
     print(f"  bank built in {time.perf_counter() - t0:.0f} s, {len(bank['X'])} crops", flush=True)
     stats = norm_stats(bank)
-    tag = f"unet_b16_s{steps}_heldout{held_out}" + ("" if cfg == "c1" else f"_{cfg}") + ("" if k == 3 else f"_k{k}") + ("" if seed == 0 else f"_seed{seed}") + ("_smoke" if smoke else "")
-    model = train(bank, stats, steps, seed, PROJECT_DIR / "results" / f"{tag}.pt", sel, k)
+    tag = f"unet_b{base}_s{steps}_heldout{held_out}" + ("" if cfg == "c1" else f"_{cfg}") + ("" if k == 3 else f"_k{k}") + ("" if seed == 0 else f"_seed{seed}") + ("_smoke" if smoke else "")
+    model = train(bank, stats, steps, seed, PROJECT_DIR / "results" / f"{tag}.pt", sel, k, base)
     del bank
     gc.collect()
     S, YV = score_scene(model, stats, test_df, sel)
-    row = {"held_out": held_out, "model": "U-Net (base 16)", "config": cfg, "n_channels": len(sel), **metrics(S, YV)}
+    row = {"held_out": held_out, "model": f"U-Net (base {base})", "config": cfg, "n_channels": len(sel), **metrics(S, YV)}
     pd.DataFrame([row]).to_csv(PROJECT_DIR / "results" / f"{tag}_results.csv", index=False)
     print(row, flush=True)
     del model, S, YV
@@ -199,8 +199,9 @@ if __name__ == "__main__":
     p.add_argument("--config", nargs="+", default=["c1"], choices=list(CONFIGS))
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--kernel", type=int, default=3, choices=[1, 3, 5])
+    p.add_argument("--base", type=int, default=16)
     p.add_argument("--smoke", action="store_true")
     a = p.parse_args()
     for cfg in a.config:
         for f in a.folds:
-            run_fold(f, steps=20 if a.smoke else a.steps, seed=a.seed, smoke=a.smoke, cfg=cfg, k=a.kernel)
+            run_fold(f, steps=20 if a.smoke else a.steps, seed=a.seed, smoke=a.smoke, cfg=cfg, k=a.kernel, base=a.base)
