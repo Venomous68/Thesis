@@ -3,10 +3,10 @@ from pathlib import Path
 
 R = Path("results")
 rows = []
-for cfg in ["c1", "c4"]:
+for cfg in ["c1", "c4", "c1_k1"]:
     for seed in [0, 1, 2]:
         for f in [1, 2, 3]:
-            name = (f"unet_b16_s3000_heldout{f}" + ("" if cfg == "c1" else f"_{cfg}")
+            name = (f"unet_b16_s3000_heldout{f}" + ("" if cfg == "c1" else "_k1" if cfg == "c1_k1" else f"_{cfg}")
                     + ("" if seed == 0 else f"_seed{seed}") + "_results.csv")
             p = R / name
             if p.exists():
@@ -34,3 +34,11 @@ for m in ["ap", "patch_ap"]:
               f"{'outside' if out else 'within'} seed noise (n={len(v)} seeds, small sample)")
     od = d["c4_minus_c1"].groupby("seed").mean()
     print(f"overall diff per seed: {od.round(3).tolist()}; mean {od.mean():+.3f}, sd {od.std(ddof=1):.3f}")
+print("\n=== paired c1_k1 - c1 (same fold, same seed) ===")
+for m in ["ap", "patch_ap"]:
+    d = df.pivot_table(index=["fold", "seed"], columns="config", values=m)
+    diff = d["c1_k1"] - d["c1"]
+    print(m)
+    print(diff.unstack("seed").round(3))
+    od = diff.groupby("seed").mean()
+    print(f"{m}: overall diff per seed {od.round(3).tolist()}; mean {od.mean():+.3f}, sd {od.std(ddof=1):.3f}")

@@ -544,3 +544,32 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - FP32: AP 0.273994, lift 7.712, R@0.125% 0.0541, R@1% 0.2427, patch AP 0.7149, median 7.30 ms/patch, peak 175 MB.
 - FP16: AP 0.273980, lift 7.712, R@0.125% 0.0542, R@1% 0.2432, patch AP 0.7149, median 5.63 ms/patch, peak 87 MB.
 - FP16 keeps accuracy (differences at 5th decimal), halves memory, ~1.3x faster at batch 1. Single timing run on a laptop GPU; speedup approximate. INT8 not tested.
+
+
+
+
+
+## Kernel-size ablation (k=1 vs k=3), 2026-12-07
+- U-Net c1, kernel 1x1 in all DoubleConv blocks (pooling/upsampling kept, so ~16 px receptive field, not zero context), LOSO folds 1-3, seeds 0-2. Scene 4 not used.
+- Pixel AP: k=1 0.164 +/- 0.019 vs k=3 0.340 +/- 0.008; paired diff -0.176 +/- 0.016 (all 9 fold-seed pairs negative).
+- Patch AP: k=1 0.677 +/- 0.031 vs 0.681 +/- 0.013; paired diff -0.004 +/- 0.045 (mixed signs, no clear effect).
+- Interpretation: spatial context accounts for most of the pixel-level AP; patch-level detection does not clearly depend on it. 3 seeds x 3 scenes, descriptive only.
+- Theoretical RF of the 3x3 U-Net is ~200 px (hand estimate), so a 5x5 kernel was not run.
+- Code: unet_slim.py k parameter (default 3), unet_loso.py --kernel; aggregate_seeds.py adds c1_k1.
+
+
+
+
+
+Add-Content NOTES.md @'
+
+## Scene 4 final evaluation (run once, 2026-12-01; commit 1552f29)
+- 504 patches, 102 with fire; pixel prevalence 0.0578. Environment: torch 2.14.1+cu130, RTX 5060 Laptop GPU (env_scene4_unet_results.json, 2026-12-01 18:20).
+- U-Net c1 (seeds 0-2): AP 0.177 +/- 0.003, lift 3.06, R@0.125% 0.026, R@1% 0.135, patch AP 0.550 +/- 0.004.
+- U-Net c4 (seeds 0-2): AP 0.199 +/- 0.005, lift 3.44, R@0.125% 0.030, R@1% 0.145, patch AP 0.561 +/- 0.004.
+- Paired c4 - c1 AP: +0.022 +/- 0.006 (all 3 seeds positive: +0.020, +0.029, +0.017). In LOSO folds 1-3 the paired diff was -0.012 +/- 0.011, so no overall winner is claimed.
+- LR+aerosol (scene-normalised): AP 0.077, lift 1.33, R@0.125% 0.014, R@1% 0.035.
+- Frozen patch rule (B12 >= 0.24, ratio >= 1.45, k=200, tuned on train scenes only): TP 51 FP 22 FN 51 TN 380; precision 0.699, recall 0.500, F1 0.583; flag-all F1 0.337.
+- Single evaluation of scene 4, one scene, 3 seeds: descriptive.
+- Chronology: quantitative evaluation 2026-12-01 18:20-18:24; qualitative figure (c1 seed 0) 2026-12-05 09:56, after the evaluation, so no pre-final exposure of scene 4. Scene-3 dry run 2026-12-05 10:24. Nothing was rerun.
+'@
