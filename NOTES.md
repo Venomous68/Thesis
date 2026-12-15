@@ -674,3 +674,7 @@ Two points for the thesis:
 Name the model next to each number. Write "original notebook model" for 0.311 and 0.723, and "LOSO c1, fold 3" for the others. Don't present them as the same result.
 
 Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, but you later traced the pair to different setups (lines 230 and 275). Don't use that wording in the thesis.
+## 2026-12-15 - Correction to the 0.311 vs 0.274 attribution (line ~506)
+- Fold-3 pixel AP from seed_runs_long.csv: c1 0.2740 / 0.2973 / 0.2907 (mean 0.287, SD 0.012); c4 0.3104 / 0.3106 / 0.2931 (mean 0.305, SD 0.010).
+- 0.311 matches the notebook model (val AP 0.3114, link inferred) and also rounds from c4 seeds 0 and 1 (0.3104, 0.3106). It cannot be attributed to a single model. Do not state "0.311 = c4 seed 0" in the thesis.
+- Thesis: quote LOSO values (c1 fold 3 pixel AP 0.287 +/- 0.012; patch AP 0.710 +/- 0.014) and name the model next to any notebook-derived number.
