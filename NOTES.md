@@ -678,3 +678,8 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 - Fold-3 pixel AP from seed_runs_long.csv: c1 0.2740 / 0.2973 / 0.2907 (mean 0.287, SD 0.012); c4 0.3104 / 0.3106 / 0.2931 (mean 0.305, SD 0.010).
 - 0.311 matches the notebook model (val AP 0.3114, link inferred) and also rounds from c4 seeds 0 and 1 (0.3104, 0.3106). It cannot be attributed to a single model. Do not state "0.311 = c4 seed 0" in the thesis.
 - Thesis: quote LOSO values (c1 fold 3 pixel AP 0.287 +/- 0.012; patch AP 0.710 +/- 0.014) and name the model next to any notebook-derived number.
+
+## 2026-12-15 - Model complexity (count_macs.py; conv + transposed-conv layers only, 512x512 input, base 16, k 3)
+- c1 (13 ch): 1,083,490 params, 10.465 GMACs (20.93 GFLOPs as 2 x MACs). c2 (12 ch): 1,083,346 params, 10.427 GMACs. c4 (4 ch): 1,082,194 params, 10.125 GMACs (20.25 GFLOPs).
+- c4 vs c1: -3.2% MACs, -0.12% params. Only the first conv depends on input channels. Do not claim a compute or model-size benefit for c4; the saving is in input data (4 vs 13 channels).
+- BatchNorm, ReLU, pooling and bilinear upsampling are not counted.
