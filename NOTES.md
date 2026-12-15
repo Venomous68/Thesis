@@ -746,3 +746,10 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 - Not established: whether the plateau is smoke or haze, a hot surface, or unlabelled fire; whether MODIS/Sentinel-2 timing mismatch contributes. No independent fire data was used.
 - Not pursued: cloud mask and image refinement (SWIR penetrates smoke; peaks are not on smoke; preprocessing changes would invalidate the frozen protocol).
 - Possible exploratory follow-up for supervisor discussion: contextual (local-background-subtracted) score, window and threshold chosen on training scenes only, evaluated on scenes 1-3 only; scene 4 untouched. Falls under the optional contextual-analysis extension, only after core results are frozen.
+
+## 2026-12-15 - U-Net width sweep (c1, k3, seed 0, folds 1-3; base 16 = existing seed-0 runs)
+- Pixel AP (fold 1/2/3, mean): base 8 .358/.311/.293 (.321); base 16 .382/.354/.274 (.337); base 32 .389/.326/.322 (.345).
+- Patch AP means: base 8 .677; base 16 .669; base 32 .685.
+- Checkpoint size ~15x from base 8 to base 32; mean AP changes ~0.02. Ordering is not monotonic across folds (fold 2: b32 < b16; fold 3: b8 > b16).
+- Base-16 seed SD per fold is .011/.007/.012 (3 seeds), same size as the width gaps. b8 and b32 have one seed only; no claim of a width effect. Consistent with base 16 not being capacity-limited.
+- Files: results/unet_b8_s3000_heldout{1,2,3}_results.csv, results/unet_b32_s3000_heldout{1,2,3}_results.csv.
