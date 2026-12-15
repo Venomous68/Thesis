@@ -1,4 +1,4 @@
-﻿import numpy as np, pandas as pd
+import numpy as np, pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -30,7 +30,7 @@ for j, row in sel.iterrows():
     axes[0, j].set_title(f"scene {int(row['scene'])}: {row['rel'].split('/')[-1][:-4]}\nfire px {int((lab > 0).sum())}", fontsize=8)
 axes[0, 0].set_ylabel("SWIR false colour", fontsize=10)
 axes[1, 0].set_ylabel("Natural colour", fontsize=10)
-fig.suptitle("Sen2Fire fire patches, scenes 1-3 (2 random per scene, seed 0); label outline in cyan", fontsize=12)
+fig.suptitle("Sen2Fire fire patches, scenes 1-3 (2 random per scene, seed 0); SWIR composite R=B12 G=B8 B=B4; label outline in cyan", fontsize=12)
 plt.tight_layout()
 out = U.PROJECT_DIR / "results" / "fire_examples_scenes123.png"
 plt.savefig(out, dpi=150)
