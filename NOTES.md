@@ -478,6 +478,8 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - Frozen rule (patch level, k=200, B12>=0.24, ratio>=1.45): TP 51, FP 22, FN 51, TN 380; precision 0.699, recall 0.500, F1 0.583 (train 0.603; flag-all 0.337). Not comparable with pixel metrics.
 - Caveats: one data split (SDs = seeds only); c1 remains primary as pre-registered even though c4 is higher on scene 4; scene 4 is much harder than LOSO folds (AP 0.18-0.20 vs 0.33-0.34), cause not investigated.
 - Env note: commit af459bc (new-laptop package list) was saved on 2026-12-05, after the 2026-12-01 scene-4 run, despite its message. It records the current environment, not a snapshot taken at run time. The run's own environment is in results/final/env_scene4_unet_results.json (torch 2.14.1+cu130, RTX 5060 Laptop GPU).
+- Paired c4 - c1 AP: +0.022 +/- 0.006 (all 3 seeds positive: +0.020, +0.029, +0.017). In LOSO folds 1-3 the paired diff was -0.012 +/- 0.011, so no overall winner is claimed.
+- Chronology: quantitative evaluation 2026-12-01 18:20-18:24; qualitative figure (c1 seed 0) 2026-12-05 09:56, after the evaluation, so no pre-final exposure of scene 4. Scene-3 dry run 2026-12-05 10:24. Nothing was rerun.
 
 ### FP32 vs FP16 benchmark (new laptop, CPU, 4 threads, run 2026-12-05 to 12-07)
 - Model: c1 seed 0 fold-3 checkpoint (`unet_b16_s3000_heldout3.pt`), scene 3, 504 patches. Scene 4 not used. torch 2.14.1+cu130. Old-laptop results: `results/precision_bench_oldlaptop.csv`; new-laptop: `results/precision_bench.csv`.
@@ -499,17 +501,7 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - Theoretical RF of the 3x3 U-Net is ~200 px (hand estimate), so a 5x5 kernel was not run.
 - Code: unet_slim.py k parameter (default 3), unet_loso.py --kernel; aggregate_seeds.py adds c1_k1.
 
-## Scene 4 final evaluation (run once, 2026-12-01; commit 1552f29)
-- 504 patches, 102 with fire; pixel prevalence 0.0578. Environment: torch 2.14.1+cu130, RTX 5060 Laptop GPU (env_scene4_unet_results.json, 2026-12-01 18:20).
-- U-Net c1 (seeds 0-2): AP 0.177 +/- 0.003, lift 3.06, R@0.125% 0.026, R@1% 0.135, patch AP 0.550 +/- 0.004.
-- U-Net c4 (seeds 0-2): AP 0.199 +/- 0.005, lift 3.44, R@0.125% 0.030, R@1% 0.145, patch AP 0.561 +/- 0.004.
-- Paired c4 - c1 AP: +0.022 +/- 0.006 (all 3 seeds positive: +0.020, +0.029, +0.017). In LOSO folds 1-3 the paired diff was -0.012 +/- 0.011, so no overall winner is claimed.
-- LR+aerosol (scene-normalised): AP 0.077, lift 1.33, R@0.125% 0.014, R@1% 0.035.
-- Frozen patch rule (B12 >= 0.24, ratio >= 1.45, k=200, tuned on train scenes only): TP 51 FP 22 FN 51 TN 380; precision 0.699, recall 0.500, F1 0.583; flag-all F1 0.337.
-- Single evaluation of scene 4, one scene, 3 seeds: descriptive.
-- Chronology: quantitative evaluation 2026-12-01 18:20-18:24; qualitative figure (c1 seed 0) 2026-12-05 09:56, after the evaluation, so no pre-final exposure of scene 4. Scene-3 dry run 2026-12-05 10:24. Nothing was rerun.
-
-### Static INT8 on CPU (new laptop, 4 threads, run 2026-12-15)
+## Static INT8 on CPU (new laptop, 4 threads, run 2026-12-15)
 - Script `bench_int8_cpu.py`, output `results/precision_bench_int8_cpu.csv`. FX graph-mode static PTQ, onednn backend, torch 2.14.1 (torch.ao.quantization is deprecated; warnings printed).
 - Model: seed-0 fold-3 c1 checkpoint, scene 3 (504 patches). Calibration: 32 random patches from scenes 1-2 (seed 0); scene 3 and scene 4 not used for calibration. No tuning of calibration or observers.
 - INT8: AP 0.1253, lift 3.53, R@0.125% 0.0289, R@1% 0.0685, patch AP 0.5530, state dict 1.14 MB (FP32 4.39 MB), median 78.7 ms/patch vs FP32 164.8 ms (first 20 patches, same machine).
