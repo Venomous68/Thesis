@@ -9,3 +9,5 @@ logs/
 results/*_seed*.pt
 results/final/dryrun_*
 results/final/env_dryrun_*
+results/unet_b8_*.pt
+results/unet_b32_*.pt
