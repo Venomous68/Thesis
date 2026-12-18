@@ -4,3 +4,7 @@ matplotlib==3.11.2
 pandas==3.1.0
 scikit-learn==1.9.1
 ipykernel==7.4.0
+catboost==1.2.10
+scipy==1.18.1
+# torch: CUDA 13.0 build (+cu130); install from the PyTorch wheel index for cu130, not the default PyPI index
+torch==2.14.1+cu130
