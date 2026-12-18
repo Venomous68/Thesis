@@ -1,6 +1,4 @@
-﻿# Sen2Fire thesis - working notes
-
-
+# Sen2Fire thesis - working notes
 
 ## 1. Project layout
 
@@ -81,21 +79,14 @@
 - Many non-fire patches have high aerosol (p90 3.6 in scene 1, 3.1 in scene 3): regional smoke, not a per-patch fire indicator.
 - TODO next session: RF with aerosol minus scene median (label-free statistic); check that this is allowed at test time (needs whole test scene's aerosol).
 
-## 7. Open questions / TODO
+## 7. Earlier results and open items (cleaned 2026-12-18)
 
-- Patch-level bootstrap over validation patches for the ratio gain and the aerosol effect.
-- Patch-level evaluation of the Random Forest (aggregate pixel predictions) to compare with the threshold rule (patch F1 0.667).
-- Meaning and units of the aerosol channel; check authors' mode definitions.
-- Inspect the 9 train false-alarm patches and the missed fire patches (possible label problems).
-- U-Net with the authors' normalisation (Max_values) and the same train/val/test protocol.
-- Final one-time evaluation on the test scene (scene 4) for: threshold rule, Random Forest, U-Net.
-
-
-
-
-
-
-
+- Scene 4: RF shallow and CatBoost shallow were on the frozen list but are not in results/final/scene4_baselines.json (only rule and LR aerosol). Needs supervisor approval; disclose as an addition.
+- Blind re-tag of about 10 error-sample patches by the supervisor; report agreement.
+- Before merging U-Net and tabular tables: confirm unetloso.py builds the weights (w_h) like the tabular code, and confirm PATCH_PX.
+- Verify in 04_tabular_models.ipynb which threshold the tabular precision/recall/F1 use and how the scene-norm aerosol is computed (transductive).
+- Optional: patch-level evaluation of the Random Forest against the threshold rule (patch F1 0.667); meaning and units of the aerosol channel (check dataset paper).
+- Optional, pending supervisor: contextual (local-background-subtracted) score, scenes 1-3 only.
 
 - Tabular models, val scene 3 (authors' split; 12 bands + ratio; results/tabular_models_val.csv):
   RF: AP 0.092, recall@FPR0.125% 0.018, @1% 0.053, F1 0.142
@@ -105,7 +96,6 @@
 - At equal false-alarm rate, ML models do not clearly beat the threshold rule at pixel level; they gain F1 by accepting ~100x more false alarms.
 - Hypothesis: flexible models overfit scene-specific patterns. TO TEST: leave-one-scene-out over scenes 1-3 (scene 4 stays locked).
 
-
 - LOSO over scenes 1-3, 12 bands + ratio (scene 4 locked; results/loso_scenes123_tabular.csv), mean AP / lift:
   Logistic regression 0.114 / 4.13; Random Forest 0.078 / 2.70; CatBoost 0.075 / 2.52
   Logistic regression best in every fold (AP gap vs RF: +0.047, +0.020, +0.039).
@@ -113,8 +103,6 @@
 - Scene 2 is hardest (AP 0.019-0.043, lift 1.6-3.8); scene 1 easiest.
 - F1 is unstable across folds (LR 0.256 / 0.049 / 0.161): use AP, lift and recall at fixed FPR as main metrics.
 - Caveat: RF (depth 20) and CatBoost (depth 6) not tuned; testing shallow versions.
-
-
 
 - Scene aerosol medians (patch-median of medians): scene1 -0.68, scene2 -0.32, scene3 +0.92.
 - LOSO (scenes 1-3), mean AP / lift / recall@FPR0.125% / recall@FPR1%:
@@ -124,8 +112,6 @@
   CatBoost shallow (depth 3, l2 10): 0.092 / 3.07 / 0.016 / 0.073 (CatBoost deep 0.075)
 - Regularising trees helps (+0.016) but LR still leads on average. Scene-normalised aerosol needs the whole scene -> not available onboard; flag in deployment discussion. Check dataset paper for aerosol source.
 - Frozen for final test (scene 4, once): threshold rule, LR (13 feats), LR + scene-norm aerosol, RF shallow, CatBoost shallow.
-
-
 
 U-Net run 1 (05_unet.ipynb, unet_slim.py)
 - Model: authors' U-Net (Networks.py structure, bilinear upsampling), width parameter base=16 -> 1.08 M parameters (authors' base=64: 17.3 M).
@@ -149,20 +135,17 @@ U-Net patch recall by label size (scene 3, best-F1 patch threshold, diagnostic o
 - Frozen rule on train scenes for reference: 0/19 at 1000-5000, 12/33 at 5000-20000, 58/100 at >=20000 (different scenes, only indicative).
 - Patch score = mean of top-200 pixel scores (k inherited from the rule); small fires may be diluted by it.
 
-
 Rule vs U-Net on scene 3 by label size (patches detected): 100-1000: 2 vs 2 (of 4); 1000-5000: 2 vs 2 (of 8); 5000-20000: 6 vs 7 (of 23); >=20000: 46 vs 47 (of 59). Total 56 vs 58 of 94.
 Patch score k sensitivity (k = 20, 50, 200, 1000, all reported, none selected): patch AP 0.713 / 0.720 / 0.723 / 0.735; recall at 18/410 false alarms 0.628 / 0.628 / 0.617 / 0.617.
 Conclusion: patch-level detection is on par with the spectral rule; the U-Net's gain is pixel-level localisation.
 
-
 U-Net leave-one-scene-out (base 16, 3000 steps, seed 0, unet_loso.py; scene 4 untouched):
 - Held-out scene 1: AP 0.382, lift 11.1, recall 0.105 at FPR 0.125%, 0.259 at 1%.
 - Held-out scene 2: AP 0.354, lift 30.9, recall 0.245 at 0.125%, 0.461 at 1% (only 38 fire patches).
-- Held-out scene 3: AP 0.274, lift 7.7, recall 0.054 at 0.125%, 0.243 at 1%. Notebook run of the same recipe gave AP 0.311 / 0.273 at 1% -> run-to-run spread ~0.04 AP.
+- Held-out scene 3: AP 0.274, lift 7.7, recall 0.054 at 0.125%, 0.243 at 1%. (The notebook model gave AP 0.311; that is a different run, not seed noise; 3-seed SD is 0.012, see canonical numbers.)
 - Logistic regression (best tabular): AP 0.179 / 0.043 / 0.120 on scenes 1 / 2 / 3.
 - Patch-level AP (top-200 mean score): 0.697 / 0.595 / 0.715.
 - Precision/recall/F1 use best-F1 threshold chosen on the held-out scene (optimistic). Table: results/loso_all_models_with_unet.csv.
-
 
 ## U-Net error analysis, scene 3 (qualitative, 5 patches)
 
@@ -194,7 +177,6 @@ TODO: repeat on a random sample (about 20 misses, 20 false alarms) to estimate
 how common each type is.
 ![alt text](image.png)
 
-
 ## Error analysis, scene 3 (U-Net base 16, seed 0, threshold at 1% FPR)
 
 Sample (seed 123): 20 of 43 "miss" patches (label >= 1000 px, < 5% of label detected)
@@ -216,14 +198,10 @@ Caveats:
 - Consequence: pixel AP and recall at fixed FPR probably understate the model here,
   because many "false positives" look like real fires.
 
-
-
-
   # 30/11/2026
   ## Extra seeds for the U-Net ablation (c1 vs c4), LOSO folds 1-3
 
 Date: 2026-11-23/24 (runs), 2026-11-30 (aggregation). Scene 4 not touched.
-
 
 ### Why
 Earlier results used one seed per fold, so run-to-run variation was unknown. Two scene-3 numbers
@@ -285,7 +263,6 @@ seed noise (-0.042, sd 0.009). Fold 2 is very noisy (sd 0.051).
   seed 0 is about 0.715; verify against the CSV.
 - Update Sections 4.6 and 5.3 with the table above.
 
-
 ## Task 2: tabular models, per-fold LOSO results (scenes 1-3)
 
 Date: 2026-11-30. No rerun was needed. Scene 4 not touched.
@@ -342,7 +319,6 @@ R@0.125% FPR 0.105/0.245/0.054, R@1% FPR 0.259/0.461/0.243.
 - Verify the threshold choice and the scene-norm method in `04_tabular_models.ipynb`.
 - Task 3 next (patch AP, scene 3: 0.723 vs 0.715).
 
-
 ## Task 3: scene-3 patch AP, 0.723 vs 0.715 (resolved)
 
 - 0.723 (`05_unet.ipynb`, K=200, val = scene 3, 94 fire / 504 patches, no-skill 0.187): original notebook
@@ -373,7 +349,6 @@ Model: seed-0 fold-3 c1 checkpoint (`results/unet_b16_s3000_heldout3.pt`), scene
   and accuracy without VNNI is unknown.
 - Thesis wording: FP16 supported but impractical on this CPU; INT8 not evaluated (future work).
 
-
   ## Task 5 frozen plan: scene-4 final evaluation (decided 2026-11-30, before touching scene 4)
 
 - Machine: new laptop (RTX 5060, 16 GB RAM). Environment recorded there before the run.
@@ -390,11 +365,6 @@ Model: seed-0 fold-3 c1 checkpoint (`results/unet_b16_s3000_heldout3.pt`), scene
 - Run once, record results and environment in a file, commit. If it crashes before results, fix the bug
   without changing settings.
 - Caveats: seed variation only (one data split); new GPU/torch version may change numbers slightly.
-
-
-
-
-
 
 ## 2026-12-01: final U-Net models and tabular LOSO table
 
@@ -425,13 +395,6 @@ Model: seed-0 fold-3 c1 checkpoint (`results/unet_b16_s3000_heldout3.pt`), scene
 - The smoke files `unet_b16_s20_heldout3_smoke*` were deleted, not committed.
 - `results/precision_bench.csv` now has a row from the new machine, so its rows are not comparable across machines.
 
-
-
-
-
-
-
-
 ## 2026-12-01: scene-4 final evaluation (run once, settings frozen beforehand)
 
 - Commands: `python eval_final.py --scene 4 --final`, `python eval_baselines.py --scene 4 --final`. Models trained on scenes 1-3 (commit 079d60e). No settings changed after seeing scene 4.
@@ -442,10 +405,6 @@ Model: seed-0 fold-3 c1 checkpoint (`results/unet_b16_s3000_heldout3.pt`), scene
 - Frozen rule (patch, k=200, B12>=0.24, ratio>=1.45): TP 51, FP 22, FN 51, TN 380; precision 0.699, recall 0.500, F1 0.583 (flag-all F1 0.337).
 - LR + aerosol (scene-norm), single balanced pixel sample, seed 0: AP 0.077, lift 1.33, R@0.125% 0.014, R@1% 0.035, prevalence 0.0578.
 - Caveats: one scene, one data split; SD is training-seed variation only. Scene-4 aerosol median 1.205 lies outside the training range (-0.68 to 0.92), so the scene-norm LR extrapolates (hypothesis, untested). c4 > c1 here but c1 >= c4 in LOSO, so I make no claim that either is better overall. Thresholded metrics were not used for U-Net.
-
-
-
-
 
 ## Tabular LOSO metrics (scenes 1–3)
 
@@ -498,8 +457,6 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 
 **Commit message:** `Freeze tabular LOSO table v2 (6 models, folds 1-3)`
 
-
-
 ### Task 3 resolution (scene-3 patch AP)
 - Table value 0.715 = `results/unet_b16_s3000_heldout3_results.csv`, `patch_ap` 0.7149 (LOSO fold 3, c1, seed 0, top-200 mean patch score).
 - Text value 0.723 = original `05_unet.ipynb` run (K=200); a different training run, not reproducible from the LOSO CSVs.
@@ -507,16 +464,10 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - c1 fold-3 patch AP across seeds 0/1/2: 0.715 / 0.694 / 0.721 (mean 0.710, SD 0.014). Use this in the thesis.
 - Thesis action: replace 0.723 with the LOSO number (0.715 seed 0, or mean 0.710 ± 0.014), or name the notebook model next to 0.723.
 
-
-
-
 ### 2026-12-05: scene-4 qualitative figure (after final evaluation)
 - Final quantitative scene-4 evaluation was run once on 2026-12-01 (commit `1552f29`): U-Net c1/c4 x seeds 0-2, frozen rule, LR + aerosol.
 - `viz_scene4.py` was run afterwards (2026-12-05) with the frozen c1 seed-0 model to make the qualitative figure. It changed no model, setting or result. Patches shown: 3 highest-scoring fire, 3 lowest-scoring fire (misses), 3 highest-scoring non-fire (false alarms), 3 random fire patches (seed 0). Patch list: `results/final/scene4_qualitative_c1_seed0_patches.csv`.
 - Extreme rows are chosen by score, so they illustrate behaviour and are not typical.
-
-
-
 
 ### Scene-4 final results (run once, 2026-12-01, commit 1552f29)
 - Models trained on scenes 1-3, tested on scene 4: 504 patches, 102 fire patches, weighted pixel prevalence 0.0578 (pixel AP no-skill 0.058, patch AP no-skill 0.202).
@@ -528,26 +479,17 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - Caveats: one data split (SDs = seeds only); c1 remains primary as pre-registered even though c4 is higher on scene 4; scene 4 is much harder than LOSO folds (AP 0.18-0.20 vs 0.33-0.34), cause not investigated.
 - Env note: commit af459bc (new-laptop package list) was saved on 2026-12-05, after the 2026-12-01 scene-4 run, despite its message. It records the current environment, not a snapshot taken at run time. The run's own environment is in results/final/env_scene4_unet_results.json (torch 2.14.1+cu130, RTX 5060 Laptop GPU).
 
-
-
-
 ### FP32 vs FP16 benchmark (new laptop, CPU, 4 threads, run 2026-12-05 to 12-07)
 - Model: c1 seed 0 fold-3 checkpoint (`unet_b16_s3000_heldout3.pt`), scene 3, 504 patches. Scene 4 not used. torch 2.14.1+cu130. Old-laptop results: `results/precision_bench_oldlaptop.csv`; new-laptop: `results/precision_bench.csv`.
 - FP32: AP 0.274002, lift 7.712, R@0.125% 0.0541, R@1% 0.2430, patch AP 0.7149, 4.39 MB, median 190 ms/patch.
 - FP16: AP 0.274011, lift 7.712, R@0.125% 0.0541, R@1% 0.2434, patch AP 0.7149, 2.22 MB, median 233 s/patch (about 1,230x slower; no efficient FP16 CPU kernels). Max latency (25,360 s) is a stall or sleep artifact; do not quote.
 - Conclusion: FP16 preserves accuracy and halves model size; CPU FP16 latency is not meaningful. INT8 not tested. GPU FP16 latency not measured.
 
-
-
 ### FP32 vs FP16 on GPU (RTX 5060 Laptop, batch 1, 2026-12-07)
 - Script `bench_precision_gpu.py`, output `results/precision_bench_gpu.csv`. Same model, scene 3 (504 patches), stats and metrics as the CPU benchmark; scene 4 not used. 10-patch warm-up, `cuda.synchronize()` around the forward pass; timing excludes data loading.
 - FP32: AP 0.273994, lift 7.712, R@0.125% 0.0541, R@1% 0.2427, patch AP 0.7149, median 7.30 ms/patch, peak 175 MB.
 - FP16: AP 0.273980, lift 7.712, R@0.125% 0.0542, R@1% 0.2432, patch AP 0.7149, median 5.63 ms/patch, peak 87 MB.
 - FP16 keeps accuracy (differences at 5th decimal), halves memory, ~1.3x faster at batch 1. Single timing run on a laptop GPU; speedup approximate. INT8 not tested.
-
-
-
-
 
 ## Kernel-size ablation (k=1 vs k=3), 2026-12-07
 - U-Net c1, kernel 1x1 in all DoubleConv blocks (pooling/upsampling kept, so ~16 px receptive field, not zero context), LOSO folds 1-3, seeds 0-2. Scene 4 not used.
@@ -556,12 +498,6 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - Interpretation: spatial context accounts for most of the pixel-level AP; patch-level detection does not clearly depend on it. 3 seeds x 3 scenes, descriptive only.
 - Theoretical RF of the 3x3 U-Net is ~200 px (hand estimate), so a 5x5 kernel was not run.
 - Code: unet_slim.py k parameter (default 3), unet_loso.py --kernel; aggregate_seeds.py adds c1_k1.
-
-
-
-
-
-
 
 ## Scene 4 final evaluation (run once, 2026-12-01; commit 1552f29)
 - 504 patches, 102 with fire; pixel prevalence 0.0578. Environment: torch 2.14.1+cu130, RTX 5060 Laptop GPU (env_scene4_unet_results.json, 2026-12-01 18:20).
@@ -573,18 +509,12 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - Single evaluation of scene 4, one scene, 3 seeds: descriptive.
 - Chronology: quantitative evaluation 2026-12-01 18:20-18:24; qualitative figure (c1 seed 0) 2026-12-05 09:56, after the evaluation, so no pre-final exposure of scene 4. Scene-3 dry run 2026-12-05 10:24. Nothing was rerun.
 
-
-
-
 ### Static INT8 on CPU (new laptop, 4 threads, run 2026-12-15)
 - Script `bench_int8_cpu.py`, output `results/precision_bench_int8_cpu.csv`. FX graph-mode static PTQ, onednn backend, torch 2.14.1 (torch.ao.quantization is deprecated; warnings printed).
 - Model: seed-0 fold-3 c1 checkpoint, scene 3 (504 patches). Calibration: 32 random patches from scenes 1-2 (seed 0); scene 3 and scene 4 not used for calibration. No tuning of calibration or observers.
 - INT8: AP 0.1253, lift 3.53, R@0.125% 0.0289, R@1% 0.0685, patch AP 0.5530, state dict 1.14 MB (FP32 4.39 MB), median 78.7 ms/patch vs FP32 164.8 ms (first 20 patches, same machine).
 - INT8 is not accuracy-preserving in this configuration (AP 0.274 -> 0.125); FP16 is. Single calibration draw, single checkpoint. Latency approximate.
 - Thesis wording: naive static INT8 gave ~3.8x smaller model and ~2x faster CPU inference but large accuracy loss; better calibration not explored.
-
-
-
 
 ## 2026-12-15 - Train-fixed threshold metrics and scene-3 diagnostics (dev scenes 1-3 only; scene 4 not touched)
 
@@ -619,10 +549,6 @@ Here P_g is the patch's fire-pixel count, and n_pos,g and n_neg,g are the sample
 - `results/threshold_loso.csv`, `results/diagnostics/` (confusion matrices, panels, patch tables, B12 candidate CSV)
 - Band order (12 bands, no B10): idx 0..11 = B1,B2,B3,B4,B5,B6,B7,B8,B8A,B9,B11,B12; idx 12 = aerosol.
 
-
-
-
-
 ## 2026-12-15 - Scene 4 final results (single evaluation, run 2026-12-01; summary added 2026-12-15)
 
 ### Provenance
@@ -650,10 +576,6 @@ Per-seed pixel AP: c1 0.1797 / 0.1742 / 0.1757; c4 0.1992 / 0.2036 / 0.1928.
 - Scene 4 is harder than the LOSO scenes: pixel AP is 0.18-0.20 vs 0.33-0.34 in LOSO; patch AP is 0.55-0.56.
 - c4 is ahead of c1 on pixel AP, lift and patch AP in all 3 seeds; the recall-at-FPR gaps are within noise. In LOSO, c1 was slightly ahead (AP 0.340 vs 0.328, paired c4 - c1 -0.012 +/- 0.011, within noise). The band-set ranking depends on the scene; do not claim either band set is better overall.
 - Seed SD covers seed variation on one test scene only, not scene-to-scene variation.
-
-
-
-
 
 ## 2026-12-15 - Correction to the 0.311 vs 0.274 attribution (line ~506)
 - Fold-3 pixel AP from seed_runs_long.csv: c1 0.2740 / 0.2973 / 0.2907 (mean 0.287, SD 0.012); c4 0.3104 / 0.3106 / 0.2931 (mean 0.305, SD 0.010).
@@ -691,21 +613,10 @@ Superseded: the "same recipe" / "~0.04 AP run-to-run spread" wording near line 1
 - U-Net c1 seed 0 (scenes 1/2/3): AP 0.382 / 0.354 / 0.274, lift 11.1 / 30.9 / 7.7. U-Net AP is about 6x / 14x / 4.6x the best index.
 - Check: scene-2 B12/B11 lift 2.2660 equals the Random Forest scene-3 lift in loso_all_models_with_unet.csv; probably coincidence, verify the CSV rows.
 
-## 2026-12-15 - Pixel-level index baselines, scenes 1-3 (pixel_index_baseline.py -> results/pixel_index_baseline.csv; scene 4 not used)
-- Scores: B12, B12/B11 (ratio denominator assumed B11), ratio gated by B12 >= 0.24. 4000-bin histogram AP, step interpolation.
-- B12/B11 (best): AP 0.064 / 0.026 / 0.059, lift 1.87 / 2.27 / 1.67, recall at 1% FPR 0.062 / 0.027 / 0.060 for scenes 1 / 2 / 3. Raw B12 lift 0.92 / 1.49 / 0.91. Gated ratio AP 0.048 / 0.024 / 0.048.
-- U-Net c1 seed 0 (scenes 1/2/3): AP 0.382 / 0.354 / 0.274, lift 11.1 / 30.9 / 7.7. U-Net AP is about 6x / 14x / 4.6x the best index.
-- Check: scene-2 B12/B11 lift 2.2660 equals the Random Forest scene-3 lift in loso_all_models_with_unet.csv; probably coincidence, verify the CSV rows.
-
 ## 2026-12-15 - Width sweep (c1, seed 0, LOSO folds 1-3; scene 4 not used). unet_loso.py now has --base (default 16, tags unchanged)
 - Pixel AP (folds 1/2/3, mean): base 8 0.358/0.311/0.293 (0.321); base 16 0.382/0.354/0.274 (0.337); base 32 0.389/0.326/0.322 (0.345).
 - Lift (1/2/3): base 8 10.4/27.1/8.3; base 32 11.3/28.5/9.1 (base 16: 11.1/30.9/7.7). Recall at 1% FPR: base 8 0.285/0.436/0.268; base 32 0.282/0.430/0.283. Scene-3 patch AP: base 8 0.714; base 32 0.730 (base 16 0.715).
 - Mean AP gain per width step is about 0.016 (8->16) and 0.009 (16->32); c1 base-16 3-seed SD is 0.008, so the 16->32 step is within noise. One seed per width, descriptive only. Params scale roughly with width squared; exact MACs not yet counted for base 8/32.
-
-
-
-
-
 
 some pointers 
 Two points for the thesis:
