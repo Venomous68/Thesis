@@ -736,7 +736,7 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 ## 2026-12-15 - Wide label-tolerance check (label_tolerance_wide.py; c1, base 16, seed 0, folds 1-3)
 - Pixels within r px (Chebyshev) of a labelled fire excluded from negatives. AP r=0/8/16/32/64/100: fold 1 .382/.393/.402/.420/.447/.468; fold 2 .354/.373/.391/.424/.457/.467; fold 3 .274/.282/.289/.304/.323/.335. Mean .337 -> .423 at r=100 (about +25% relative). Recall at 1% FPR rises by 0.02-0.06.
 - Reading: coarse (1 km MOD14A1) labels explain part of the false-positive load, but AP stays far below 1 even with a 100 px (about one MODIS cell) exclusion; most false positives are >1 km from labelled fire. Sensitivity analysis, not corrected AP (no null model). Image inspection (fp_inspection_scene3.png) shows top false positives on SWIR-hot features, not on smoke. MODIS/Sentinel-2 timing mismatch is an untested hypothesis. Single seed.
-- Cloud mask and image refinement not pursued: SWIR already penetrates smoke; scores are low on cyan/white smoke; preprocessing changes would invalidate the frozen protocol.
+- Cloud mask and image refinement not pursued: SWIR already penetrates smoke; score peaks sit on SWIR-hot features, not on smoke cores (broad moderate plateau in hazy patches, see scene-3 error-structure note); preprocessing changes would invalidate the frozen protocol.
 
 ## 2026-12-15 - Scene-3 error structure (error_maps.py, error_panels.py; c1, base 16, seed 0, train-scene threshold 0.475078)
 - Confusion (scene 3, 504 patches): TP 3,027,161; FN 1,666,851; FP 19,579,304; TN 107,847,260 (precision 0.134, recall 0.645, FPR 15.4%).
@@ -754,9 +754,3 @@ Line 161 is outdated. It says "same recipe" and a "~0.04 AP" run-to-run spread, 
 - Base-16 seed SD per fold is .011/.007/.012 (3 seeds), same size as the width gaps. b8 and b32 have one seed only; no claim of a width effect. Consistent with base 16 not being capacity-limited.
 - Files: results/unet_b8_s3000_heldout{1,2,3}_results.csv, results/unet_b32_s3000_heldout{1,2,3}_results.csv.
 
-## 2026-12-15 - U-Net width sweep (c1, k3, seed 0, folds 1-3; base 16 = existing seed-0 runs)
-- Pixel AP (fold 1/2/3, mean): base 8 .358/.311/.293 (.321); base 16 .382/.354/.274 (.337); base 32 .389/.326/.322 (.345).
-- Patch AP means: base 8 .677; base 16 .669; base 32 .685.
-- Checkpoint size ~15x from base 8 to base 32; mean AP changes ~0.02. Ordering is not monotonic across folds (fold 2: b32 < b16; fold 3: b8 > b16).
-- Base-16 seed SD per fold is .011/.007/.012 (3 seeds), same size as the width gaps. b8 and b32 have one seed only; no claim of a width effect. Consistent with base 16 not being capacity-limited.
-- Files: results/unet_b8_s3000_heldout{1,2,3}_results.csv, results/unet_b32_s3000_heldout{1,2,3}_results.csv.
